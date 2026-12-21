@@ -1,4 +1,4 @@
-// Pretend to be the till and sell one item.
+// Simulate the till and sell one item.
 // Try it while `npm run dev` is running:  npm run sale -- MUG-01
 
 // Read the .env file if there is one, so we use the same POS_KEY and PORT as the server.

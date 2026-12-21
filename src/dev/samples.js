@@ -1,6 +1,6 @@
 // Sample data for the local simulator, shaped like the real thing. See
 // https://vorjo.com/developers/webhook-events and https://vorjo.com/developers/rest-api
-// Everything here is made up: neutral names, example.com addresses and US dollars.
+// Everything here is sample data: neutral names, example.com addresses and US dollars.
 export const SHOP = {
     id: "dev_shop_1",
     slug: "demo-shop",

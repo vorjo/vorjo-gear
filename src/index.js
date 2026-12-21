@@ -1,4 +1,4 @@
-// vorjo-gear: everything you need to build Gears (add-ons) for Vorjo shops.
+// vorjo-gear: everything you need to build Gears for Vorjo shops.
 // Start with the README, or read the full guide at https://vorjo.com/developers/gear-sdk
 export { createGear, Gear } from "./gear.js";
 export { VorjoClient, VorjoError, API_BASE } from "./client.js";

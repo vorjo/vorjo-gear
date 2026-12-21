@@ -1,8 +1,8 @@
-# vorjo-gear
+# Vorjo Gear SDK
 
-Build **Gears** for Vorjo shops. A Gear is an add-on (some platforms call it an app or a plugin): your own server that a Vorjo
-shop installs. It hears about orders and stock changes, reads and changes the shop's data with an access token, and can add a
-widget to the shop's pages or a page to the owner's Admin Panel.
+Build **Gears** for Vorjo shops. A Gear is your own server that a Vorjo shop installs. It hears about orders and stock
+changes, reads and changes the shop's data with an access token, and can add a widget to the shop's pages or a page to the
+owner's Admin Panel.
 
 This package does the parts that are easy to get wrong:
 
@@ -14,7 +14,7 @@ This package does the parts that are easy to get wrong:
   and an `Idempotency-Key` on every REST `POST`.
 - **Manifest check**: Vorjo's own rules and messages (copied from the server, and tested against it).
 - **Admin pages and widgets**: session tokens and signed links, the frame headers, and a small browser helper.
-- **A local simulator**: `vorjo-gear dev` runs your Gear against a pretend shop with signed test events. No account needed.
+- **A local simulator**: `vorjo-gear dev` runs your Gear against a local test store with signed test events. No account needed.
 - **Starters**: a minimal private Gear, a product page widget, a stock sync for a till (POS), and an admin page.
 
 Node 20 or newer. No dependencies. Plain JavaScript with full TypeScript types.
@@ -105,11 +105,11 @@ Workers, Deno, Bun, Hono, Next.js: `fetchWebhook(gear)` from `vorjo-gear/fetch` 
 
 ## The commands
 
-|                                      |                                                                                                                                                                                     |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vorjo-gear create [folder]`         | Make a Gear from a starter (`create-vorjo-gear` does the same)                                                                                                                      |
-| `vorjo-gear check [vorjo.gear.json]` | Check the manifest with Vorjo's own rules. `--submit` also lists what a review needs; `--json` for tools                                                                            |
-| `vorjo-gear dev`                     | Start your server (`node server.js` or `npm start`) with a pretend Vorjo API and send it signed events. `--send all --exit` runs everything once and exits (for tests and AI tools) |
+|                                      |                                                                                                                                                                                  |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `vorjo-gear create [folder]`         | Create a Gear from a starter (`create-vorjo-gear` does the same)                                                                                                                 |
+| `vorjo-gear check [vorjo.gear.json]` | Check the manifest with Vorjo's own rules. `--submit` also lists what a review needs; `--json` for tools                                                                         |
+| `vorjo-gear dev`                     | Start your server (`node server.js` or `npm start`) with a mock Vorjo API and send it signed events. `--send all --exit` runs everything once and exits (for tests and AI tools) |
 
 ## Good to know
 
@@ -130,7 +130,7 @@ Docs: [Build your first Gear](https://vorjo.com/developers/build-your-first-gear
 
 `src/` the library (plain JavaScript), `types/` its TypeScript types, `bin/` the command line, `templates/` the starters,
 `test/` the tests (`npm test`), `create-vorjo-gear/` the `npm create` wrapper. The files ending in `.generated.js` are made from
-Vorjo's own server rules, so the manifest check and lists match the Developer dashboard exactly: please don't edit them by
-hand. Bugs, questions and ideas: https://github.com/vorjo/feedback. Security problems: see https://vorjo.com/developers/security instead.
+Vorjo's own server rules, so the manifest check and lists match the Developer dashboard exactly: please don't edit them
+manually. Bugs, questions and ideas: https://github.com/vorjo/feedback. Security problems: see https://vorjo.com/developers/security instead.
 
-MIT licence: see [LICENSE](LICENSE).
+MIT license: see [LICENSE](LICENSE).

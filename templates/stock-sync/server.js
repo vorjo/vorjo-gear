@@ -1,6 +1,6 @@
 // __GEAR_NAME__
 //
-// Keeps a till (point of sale) and the shop's stock in step with each other.
+// Keeps a till (point of sale) and the shop's stock in sync with each other.
 //
 //   - The till sells something: it calls POST /pos/sale, and the shop's stock goes down.
 //     This happens once, even if the till sends the same sale twice.
@@ -36,7 +36,7 @@ const gear = createGear({
     // In production, use your own database instead.
     store: new FileTokenStore(".vorjo-tokens.json"),
 
-    // Only `npm run dev` sets this, to point at its pretend shop.
+    // Only `npm run dev` sets this, to point at its mock Vorjo API.
     apiBase: process.env.VORJO_API_BASE,
 });
 

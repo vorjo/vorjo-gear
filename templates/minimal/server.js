@@ -34,7 +34,7 @@ const gear = createGear({
     // In production, use your own database instead.
     store: new FileTokenStore(".vorjo-tokens.json"),
 
-    // Only `npm run dev` sets this, to point at its pretend shop.
+    // Only `npm run dev` sets this, to point at its mock Vorjo API.
     apiBase: process.env.VORJO_API_BASE,
 });
 
@@ -64,7 +64,7 @@ gear.on("app.installed", async (event, { client }) => {
 });
 
 /*
- * Step 4 (optional): Connect a shop by hand
+ * Step 4 (optional): Connect a shop manually
  */
 
 // If your private Gear has no install address, Vorjo can't send you the token.

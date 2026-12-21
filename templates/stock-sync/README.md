@@ -1,8 +1,8 @@
 # __GEAR_NAME__
 
-A Gear (an add-on) for Vorjo shops. It keeps a till (POS) and the shop's stock in step: a sale at the till takes the shop's stock down (once, even if the till sends it twice), a paid shop order is passed to the till, and low stock is reported.
+A Gear for Vorjo shops. It keeps a till (POS) and the shop's stock in sync: a sale at the till takes the shop's stock down (once, even if the till sends it twice), a paid shop order is passed to the till, and low stock is reported.
 
-`server.js`: the Gear. `sale.js`: pretends to be the till (`npm run sale -- MUG-01` while `npm run dev` runs). `vorjo.gear.json`: its manifest.
+`server.js`: the Gear. `sale.js`: simulates the till (`npm run sale -- MUG-01` while `npm run dev` runs). `vorjo.gear.json`: its manifest.
 
 ## Try it here, no shop needed
 
@@ -11,11 +11,11 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts your server with a made-up signing secret and a pretend Vorjo API, then sends it what Vorjo would: the
+`npm run dev` starts your server with a sample signing secret and a mock Vorjo API, then sends it what Vorjo would: the
 review's `ping`, the install notice with an access token, and a sample of each event in the manifest (signed, like the real ones).
 Press the keys it shows to send more. `npm run check` checks `vorjo.gear.json` with Vorjo's own rules.
 
-While `npm run dev` runs, run `npm run sale -- MUG-01` in a second terminal: the pretend shop's stock goes down, and at 3 left it sends `inventory.low`.
+While `npm run dev` runs, run `npm run sale -- MUG-01` in a second terminal: the test store's stock goes down, and at 3 left it sends `inventory.low`.
 
 ## Put it on your shop
 

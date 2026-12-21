@@ -1,4 +1,4 @@
-// Tools for your own tests: a pretend Vorjo API and a sender of signed events. They're the same
+// Tools for your own tests: a mock Vorjo API and a sender of signed events. They're the same
 // ones `vorjo-gear dev` uses.
 //
 //   import { createMockVorjo, createSimulator, signWebhook } from "vorjo-gear/testing";

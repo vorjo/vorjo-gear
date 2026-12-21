@@ -1,9 +1,9 @@
-// A pretend Vorjo API that runs on your own computer, for `vorjo-gear dev` and for your own tests.
+// A mock Vorjo API that runs on your own computer, for `vorjo-gear dev` and for your own tests.
 //
 // It answers the routes a Gear's token can call, using sample data kept in memory. It also checks
 // the token and its permissions the same way the real API does, so a call your Gear isn't allowed
 // to make fails here too. It isn't the real API, though: the answers are shaped the same, but the
-// data is made up and disappears when you stop it.
+// data is sample data and disappears when you stop it.
 import http from "node:http";
 import crypto from "node:crypto";
 import { scopeFor, restAllowed, hasScope } from "../validate.generated.js";
@@ -40,10 +40,10 @@ const page = (list, q) => {
 };
 
 /**
- * Start a pretend Vorjo API.
+ * Start a mock Vorjo API.
  *
  * @param {object} options
- * @param {string} options.gearId The Gear it pretends is installed.
+ * @param {string} options.gearId The Gear it treats as installed.
  * @param {string[]} options.scopes The permissions that Gear has, as listed in your manifest.
  * @param {object} [options.settings] The owner's settings for your Gear. Your Gear reads them from
  *   GET /v1/admin/gear/settings.

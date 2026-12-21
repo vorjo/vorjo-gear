@@ -1,5 +1,5 @@
 // Sends your Gear what Vorjo would send, signed with a secret your local server also knows:
-// the review's ping, the install notice (with a token for the pretend API), shop events and the
+// the review's ping, the install notice (with a token for the mock API), shop events and the
 // uninstall notice. It also makes signed links for widgets, setup pages and admin pages.
 //
 // The addresses in your manifest (like https://gear.example.com/webhooks) are swapped for your
@@ -85,7 +85,7 @@ const defaults = (mf) =>
  * @param {object} options.manifest Your vorjo.gear.json, with its real addresses.
  * @param {string} options.local Your local server's address, like http://127.0.0.1:3000.
  * @param {string} options.secret The signing secret your local server was started with.
- * @param {object} options.api The pretend API from createMockVorjo(). It provides the token and its
+ * @param {object} options.api The mock API from createMockVorjo(). It provides the token and its
  * address.
  */
 export const createSimulator = ({ manifest, local, secret, api, fetch: f = globalThis.fetch }) => {
@@ -166,7 +166,7 @@ export const createSimulator = ({ manifest, local, secret, api, fetch: f = globa
                 ),
             ),
         /**
-         * Send app.installed with the pretend API's token to your install address, just like a real
+         * Send app.installed with the mock API's token to your install address, just like a real
          * install.
          */
         install: async () => {

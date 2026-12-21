@@ -1,6 +1,6 @@
 # __GEAR_NAME__
 
-A Gear (an add-on) for Vorjo shops. It adds a line under the price on product pages: "Only 2 left" when stock is low, or the owner's own note (a setting).
+A Gear for Vorjo shops. It adds a line under the price on product pages: "Only 2 left" when stock is low, or the owner's own note (a setting).
 
 `server.js`: the Gear and its `/widget` page. `vorjo.gear.json`: its manifest, with the widget and two settings.
 
@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts your server with a made-up signing secret and a pretend Vorjo API, then sends it what Vorjo would: the
+`npm run dev` starts your server with a sample signing secret and a mock Vorjo API, then sends it what Vorjo would: the
 review's `ping`, the install notice with an access token, and a sample of each event in the manifest (signed, like the real ones).
 Press the keys it shows to send more. `npm run check` checks `vorjo.gear.json` with Vorjo's own rules.
 

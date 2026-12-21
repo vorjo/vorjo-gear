@@ -27,7 +27,7 @@ const realDay = (s) => { if (!DAY.test(s)) return false; const d = new Date(`${s
  *  in the value's length. A manifest picks one with format: "…" (text fields only), plus min/max length. */
 const FORMATS = ["email", "url", "phone", "number-text", "letters", "letters-numbers", "slug", "hex-colour", "postcode"];
 const FORMAT_SAYS = { email: "use an email address, like name@example.com.", url: "use a full https:// address.", phone: "use a phone number, like +1 555 010 2030.", "number-text": "use digits only.",
-  letters: "use letters only.", "letters-numbers": "use letters and numbers only.", slug: "use lowercase letters, numbers and dashes, like summer-sale.", "hex-colour": "use a colour like #007b8d.", postcode: "use a postcode, like 90210 or SW1A 1AA." };
+  letters: "use letters only.", "letters-numbers": "use letters and numbers only.", slug: "use lowercase letters, numbers and dashes, like summer-sale.", "hex-colour": "use a color like #007b8d.", postcode: "use a postal code, like 90210 or K1A 0B1." };
 const formatOk = (format, v) => {
   const s = String(v ?? ""); if (s.length > 2000) return false;
   switch (format) {
@@ -121,7 +121,7 @@ const validateForm = (raw, ctx) => {
       else if (numeric) { const n = Number(d); if (!Number.isFinite(n)) err(`${p}.default`, "use a number"); else o.default = n; }
       else if (type === "multiselect") { const a = Array.isArray(d) ? d.map((x) => plain(x, 100)) : []; if (a.some((x) => !o.options?.some((y) => y.value === x))) err(`${p}.default`, "isn't one of the options"); else o.default = a; }
       else if (type === "select" || type === "radio") { const v = plain(d, 100); if (!o.options?.some((y) => y.value === v)) err(`${p}.default`, "isn't one of the options"); else o.default = v; }
-      else if (type === "color") { if (!COLOR.test(String(d))) err(`${p}.default`, "use a colour like #007b8d"); else o.default = String(d).toLowerCase(); }
+      else if (type === "color") { if (!COLOR.test(String(d))) err(`${p}.default`, "use a color like #007b8d"); else o.default = String(d).toLowerCase(); }
       else if (type === "date") { if (!realDay(String(d))) err(`${p}.default`, "use a date like 2026-01-31"); else o.default = String(d); }
       else if (PICK_TYPES.has(type)) err(`${p}.default`, "can't have a default (it's the shop's own products)");
       else { o.default = plain(d, 500); if (o.format && o.default && !formatOk(o.format, o.default)) err(`${p}.default`, `doesn't match its format (${o.format})`); }

@@ -1,7 +1,7 @@
 {
     "name": "create-vorjo-gear",
-    "version": "0.1.0",
-    "description": "Make a new Gear (add-on, app, plugin) for Vorjo shops: npm create vorjo-gear@latest my-gear",
+    "version": "0.1.1",
+    "description": "Create a new Gear for Vorjo shops: npm create vorjo-gear@latest my-gear",
     "license": "MIT",
     "type": "module",
     "engines": {

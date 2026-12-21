@@ -34,7 +34,7 @@ const gear = createGear({
     // In production, use your own database instead.
     store: new FileTokenStore(".vorjo-tokens.json"),
 
-    // Only `npm run dev` sets this, to point at its pretend shop.
+    // Only `npm run dev` sets this, to point at its mock Vorjo API.
     apiBase: process.env.VORJO_API_BASE,
 
     // The Admin Panel's address. Leave it unset (it defaults to the real one) unless you're

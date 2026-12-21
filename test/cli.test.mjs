@@ -1,5 +1,5 @@
 // The command line and the starters: `create` makes each starter with flags only (as an AI tool would), the starters' manifests
-// pass Vorjo's rules, `check` explains problems and fails, and `dev --send all --exit` runs each starter against the pretend shop.
+// pass Vorjo's rules, `check` explains problems and fails, and `dev --send all --exit` runs each starter against the mock API.
 import { test, after } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -110,7 +110,7 @@ test("check: valid, broken and missing manifests", () => {
     assert.match(sub.stdout, /before you submit it for review/);
 });
 
-test("dev: each starter answers every signed event and page on the pretend shop", async () => {
+test("dev: each starter answers every signed event and page on the mock API", async () => {
     let port = 3990;
     for (const s of STARTERS) {
         const dir = path.join(TMP, `g-${s}`);
@@ -146,15 +146,11 @@ test("dev: each starter answers every signed event and page on the pretend shop"
         assert.match(r.out, /✓ ping/);
         assert.match(r.out, /✓ app\.installed/);
         assert.match(r.out, /✓ app\.uninstalled/);
-        assert.doesNotMatch(
-            r.out,
-            /vgt_dev_[A-Za-z0-9_-]{10}/,
-            "the pretend token is never printed",
-        );
+        assert.doesNotMatch(r.out, /vgt_dev_[A-Za-z0-9_-]{10}/, "the mock token is never printed");
     }
 });
 
-test("the pretend API checks the token and the permissions with Vorjo's rules", async () => {
+test("the mock API checks the token and the permissions with Vorjo's rules", async () => {
     const api = await createMockVorjo({
         gearId: "my-gear",
         scopes: ["read_orders"],

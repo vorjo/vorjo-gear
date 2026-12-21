@@ -1,6 +1,6 @@
 # __GEAR_NAME__
 
-A Gear (an add-on) for Vorjo shops. It adds a **Packing list** page to the owner's Admin Panel: the paid orders waiting to be packed, and a button that marks one as packed (with a note on the order).
+A Gear for Vorjo shops. It adds a **Packing list** page to the owner's Admin Panel: the paid orders waiting to be packed, and a button that marks one as packed (with a note on the order).
 
 `server.js`: the Gear and its `/admin` page. `vorjo.gear.json`: its manifest, with the admin page.
 
@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-`npm run dev` starts your server with a made-up signing secret and a pretend Vorjo API, then sends it what Vorjo would: the
+`npm run dev` starts your server with a sample signing secret and a mock Vorjo API, then sends it what Vorjo would: the
 review's `ping`, the install notice with an access token, and a sample of each event in the manifest (signed, like the real ones).
 Press the keys it shows to send more. `npm run check` checks `vorjo.gear.json` with Vorjo's own rules.
 

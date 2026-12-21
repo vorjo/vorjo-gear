@@ -12,7 +12,7 @@
 //       --submit                       Also list what a review needs.
 //       --json                         Print the result as JSON, for tools.
 //
-//   vorjo-gear dev                   Run your Gear against a pretend shop.
+//   vorjo-gear dev                   Run your Gear against a local test store.
 //       --port 3000                    The port your server listens on.
 //       --cmd "node server.js"         How to start your server.
 //       --no-start                     Don't start it, it's already running.
@@ -32,7 +32,7 @@ const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const STARTERS = {
     minimal: "A private Gear that hears about paid orders and reads them",
     widget: "A line under the price on product pages (a widget)",
-    "stock-sync": "Keep a till or POS and the shop's stock in step",
+    "stock-sync": "Keep a till or POS and the shop's stock in sync",
     "admin-page": "A page inside the owner's Admin Panel",
 };
 const TYPES = {
@@ -239,7 +239,7 @@ export const create = async (args) => {
     const rel = path.relative(process.cwd(), dir) || ".";
     say(`\n${bold(`✓ Made ${rel}/`)}: "${name}", a ${type} Gear (${starter} starter), ID ${id}.`);
     say(
-        `\nNext:\n  cd ${rel}${args.install ? "" : "\n  npm install"}\n  npm run dev        ${dim("try it on a pretend shop: signed test events, no Vorjo account needed")}`,
+        `\nNext:\n  cd ${rel}${args.install ? "" : "\n  npm install"}\n  npm run dev        ${dim("try it on a local test store: signed test events, no Vorjo account needed")}`,
     );
     say(`\nThen read ${rel}/README.md to put it on your real shop.`);
     return { dir, id, name, type, starter };
@@ -302,7 +302,7 @@ export const check = (args) => {
         if (r.ok)
             say(
                 dim(
-                    `\nPaste it in the Developer dashboard (vorjo.com/app/developers › your Gear › Manifest) or keep it in step by hand.`,
+                    `\nPaste it in the Developer dashboard (vorjo.com/app/developers › your Gear › Manifest) or keep it in sync manually.`,
                 ),
             );
     }
@@ -392,10 +392,10 @@ export const dev = async (args) => {
     };
     say(
         bold(
-            `Trying ${r.manifest.name} (${r.manifest.type || "public"} Gear) on a pretend shop, "${api.shop.name}"`,
+            `Trying ${r.manifest.name} (${r.manifest.type || "public"} Gear) on a test store, "${api.shop.name}"`,
         ),
     );
-    say(dim(`Pretend Vorjo API: ${api.url}   Your Gear: ${local}`));
+    say(dim(`Mock Vorjo API: ${api.url}   Your Gear: ${local}`));
     const stop = async (code = process.exitCode || 0) => {
         stopping = true;
         if (child && child.exitCode === null) {
@@ -555,13 +555,13 @@ export const dev = async (args) => {
 /*
  * The command
  */
-const HELP = `vorjo-gear ${PKG.version}: make, check and try Gears (add-ons) for Vorjo shops
+const HELP = `vorjo-gear ${PKG.version}: create, check and test Gears for Vorjo shops
 
-  vorjo-gear create [folder]   make a new Gear from a starter
+  vorjo-gear create [folder]   create a new Gear from a starter
       --name "Stock Sync"  --type private|unlisted|public (default private)
       --starter minimal|widget|stock-sync|admin-page (default minimal)  --yes (no questions)  --install (run npm install)
   vorjo-gear check [file]      check vorjo.gear.json with Vorjo's own rules  (--submit: also what a review needs, --json)
-  vorjo-gear dev               run your Gear against a pretend shop and send it signed test events
+  vorjo-gear dev               run your Gear against a local test store and send it signed test events
       --port 3000  --cmd "node server.js"  --no-start  --send all|ping,install,order.paid,widget,admin,uninstall  --exit
 
 Docs: https://vorjo.com/developers/build-your-first-gear`;
