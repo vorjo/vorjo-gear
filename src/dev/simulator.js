@@ -210,7 +210,7 @@ export const createSimulator = ({ manifest, local, secret, api, fetch: f = globa
             return out;
         },
         /**
-         * Send one shop event to every address that subscribed to it. Without your own data, we use
+         * Send one site event to every address that subscribed to it. Without your own data, we use
          * a sample.
          */
         send: async (event, data) =>
@@ -229,7 +229,7 @@ export const createSimulator = ({ manifest, local, secret, api, fetch: f = globa
             [...new Set((mf.webhooks || []).map((w) => w.event))].filter(
                 (e) => !e.startsWith("app."),
             ),
-        /** A widget's signed address, the way a shop page would load it. */
+        /** A widget's signed address, the way a site page would load it. */
         widgetUrl: (slot, { product } = {}) => {
             const w = (mf.widgets || []).find(
                 (x) => x.type === "iframe" && (!slot || x.slot === slot),

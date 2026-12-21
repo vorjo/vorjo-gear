@@ -1,7 +1,7 @@
 // Admin pages: your page opens inside the owner's Admin Panel, at an address like
 // <your-url>?session=<token>&site=<site>.
 //
-// The session token tells you which shop and which person opened the page. It's a signed token
+// The session token tells you which site and which person opened the page. It's a signed token
 // (a JWT made with your signing secret) that lasts 5 minutes, and never more than 10. Always
 // check it before you show anything.
 import crypto from "node:crypto";
@@ -51,7 +51,7 @@ export const signSession = (secret, claims, ttl = SESSION.ttl, { issuer = PORTAL
 };
 
 /**
- * Check an admin page's session token and return what it says: which shop, which install,
+ * Check an admin page's session token and return what it says: which site, which install,
  * which page and which person.
  *
  * If the token is bad this throws a SessionError, with a code of malformed, bad_signature,

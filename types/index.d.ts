@@ -51,7 +51,7 @@ export declare class ManifestError extends Error {
 }
 
 /*
- * Shop data
+ * Site data
  */
 export interface Shop {
     id: string;
@@ -339,7 +339,7 @@ export interface Install {
     token?: string;
     oauth?: boolean;
 }
-/** Where your Gear keeps each shop's access token. Use your own database in production. */
+/** Where your Gear keeps each site's access token. Use your own database in production. */
 export interface TokenStore {
     get(shopId: string): Promise<Install | null>;
     set(shopId: string, install: Install): Promise<void>;
@@ -533,7 +533,7 @@ export declare class VorjoClient {
         };
         request<T = any>(method: string, route: string, opts?: RequestOptions): Promise<T>;
     };
-    /** Which shop this token belongs to, which Gear it is, and its permissions. */
+    /** Which site this token belongs to, which Gear it is, and its permissions. */
     shop(): Promise<{
         shop: Shop;
         gear: { id: string; installId: string; mode: InstallMode };
@@ -624,7 +624,7 @@ export declare class Gear {
 }
 export declare function createGear(options: GearOptions): Gear;
 /**
- * True for a live install: a paying shop, or one in its free trial. False for your own site ("dev")
+ * True for a live install: a paying site, or one in its free trial. False for your own site ("dev")
  * or a reviewer's ("review").
  */
 export declare function isPaying(install: Pick<Install, "mode"> | null | undefined): boolean;

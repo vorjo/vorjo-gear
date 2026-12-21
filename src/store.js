@@ -1,4 +1,4 @@
-// Where your Gear keeps each shop's access token.
+// Where your Gear keeps each site's access token.
 //
 // A token store is any object with these four methods (each may be async):
 //   get(shopId)       gives back the install, or null

@@ -1,7 +1,7 @@
 {
     "name": "vorjo-gear",
-    "version": "0.1.1",
-    "description": "Build Gears for Vorjo shops: webhook signatures, the install handshake, an API client, manifest checks, a local simulator and starters.",
+    "version": "0.1.2",
+    "description": "Build Gears for Vorjo sites: webhook signatures, the install handshake, an API client, manifest checks, a local simulator and starters.",
     "license": "MIT",
     "type": "module",
     "vorjo": {

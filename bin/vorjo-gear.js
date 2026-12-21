@@ -32,13 +32,13 @@ const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const STARTERS = {
     minimal: "A private Gear that hears about paid orders and reads them",
     widget: "A line under the price on product pages (a widget)",
-    "stock-sync": "Keep a till or POS and the shop's stock in sync",
+    "stock-sync": "Keep a till or POS and the site's stock in sync",
     "admin-page": "A page inside the owner's Admin Panel",
 };
 const TYPES = {
-    private: "only your own shops; no review",
+    private: "only your own sites; no review",
     unlisted: "shops you give an install link; a light review",
-    public: "listed for every shop after a review",
+    public: "listed for every site after a review",
 };
 const RESERVED = new Set([
     "vorjo",
@@ -241,7 +241,7 @@ export const create = async (args) => {
     say(
         `\nNext:\n  cd ${rel}${args.install ? "" : "\n  npm install"}\n  npm run dev        ${dim("try it on a local test store: signed test events, no Vorjo account needed")}`,
     );
-    say(`\nThen read ${rel}/README.md to put it on your real shop.`);
+    say(`\nThen read ${rel}/README.md to put it on your real site.`);
     return { dir, id, name, type, starter };
 };
 /** Copy this package (without the starters) into a project's vendor folder. */
@@ -555,7 +555,7 @@ export const dev = async (args) => {
 /*
  * The command
  */
-const HELP = `vorjo-gear ${PKG.version}: create, check and test Gears for Vorjo shops
+const HELP = `vorjo-gear ${PKG.version}: create, check and test Gears for Vorjo sites
 
   vorjo-gear create [folder]   create a new Gear from a starter
       --name "Stock Sync"  --type private|unlisted|public (default private)

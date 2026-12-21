@@ -438,7 +438,7 @@ const validate = (input, { id } = {}) => {
   // the App URL (Create Gear): where the owner opens the Gear, and where an install hands over to start OAuth
   if (m.appUrl != null && m.appUrl !== "") { const u = url("appUrl", m.appUrl); if (u) out.appUrl = u; }
   if (out.scopes.length && !out.install.webhook && !priv && !out.oauth) err("install.webhook", "is required when the Gear asks for permissions (its access token is sent there), unless it uses oauth");
-  // a payment Gear: the "payment" part; no scripts or widgets (it never runs anything on the shop's pages)
+  // a payment Gear: the "payment" part; no scripts or widgets (it never runs anything on the site's pages)
   if (pay) { out.payment = AP.validatePayment(m.payment, { err, url }); if (out.scripts.length || out.widgets.length) err(out.scripts.length ? "scripts" : "widgets", "payment Gears can't add scripts or widgets to the shop"); }
   else if (m.payment != null) err("payment", "must be an object (label, methods, currencies, sessionUrl, verifyUrl, refundUrl)");
   if (priv) missing.length = 0; // never reviewed or listed: nothing more is needed than a valid manifest

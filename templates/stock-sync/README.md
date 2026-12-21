@@ -1,10 +1,10 @@
 # __GEAR_NAME__
 
-A Gear for Vorjo shops. It keeps a till (POS) and the shop's stock in sync: a sale at the till takes the shop's stock down (once, even if the till sends it twice), a paid shop order is passed to the till, and low stock is reported.
+A Gear for Vorjo sites. It keeps a till (POS) and the site's stock in sync: a sale at the till takes the site's stock down (once, even if the till sends it twice), a paid shop order is passed to the till, and low stock is reported.
 
 `server.js`: the Gear. `sale.js`: simulates the till (`npm run sale -- MUG-01` while `npm run dev` runs). `vorjo.gear.json`: its manifest.
 
-## Try it here, no shop needed
+## Try it here, no site needed
 
 ```sh
 npm install
@@ -17,7 +17,7 @@ Press the keys it shows to send more. `npm run check` checks `vorjo.gear.json` w
 
 While `npm run dev` runs, run `npm run sale -- MUG-01` in a second terminal: the test store's stock goes down, and at 3 left it sends `inventory.low`.
 
-## Put it on your shop
+## Put it on your site
 
 1. **Put the server online.** Vorjo only sends to public `https://` addresses (never `localhost`). Any host that runs Node 20 works.
    For a quick test from your own computer, a tunnel gives you a public https address for it.
@@ -28,7 +28,7 @@ While `npm run dev` runs, run `npm run sale -- MUG-01` in a second terminal: the
    names the SDK reads (`VORJO_GEAR_ID`, `VORJO_SIGNING_SECRET`). The secret is shown once; lost it? **Rotate** it.
 5. In `vorjo.gear.json`, set `"id"` to that ID, run `npm run check`, and paste the manifest into the Gear's page.
 6. Press **Install** and pick your site; its Admin Panel opens on the Gear: press **Install** there. No token is shown at install.
-   Vorjo sends `app.installed` with the shop's access token to your install address (once), and the SDK keeps it. No install
+   Vorjo sends `app.installed` with the site's access token to your install address (once), and the SDK keeps it. No install
    address? Press **Show token** next to your site under **Installed on** and put it in `VORJO_TOKEN`. A Gear with OAuth
    (redirect URLs) gets its token with `exchangeCode` instead: its install notice has no token.
 

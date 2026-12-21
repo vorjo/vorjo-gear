@@ -3,7 +3,7 @@
 // A line of text under the price on every product page. It says "Only 2 left" when stock is
 // low, and otherwise shows a note the owner wrote in the settings.
 //
-// How it works: Vorjo loads /widget in a small frame, with a signed address that says which shop,
+// How it works: Vorjo loads /widget in a small frame, with a signed address that says which site,
 // install and product it's for. A widget is public: anyone who opens the product page sees it,
 // so it should only show things the product page already shows.
 
@@ -30,7 +30,7 @@ const gear = createGear({
     // Your signing secret, from the Developer dashboard.
     secret: process.env.VORJO_SIGNING_SECRET,
 
-    // Where each shop's access token is saved. A file is fine for trying things out.
+    // Where each site's access token is saved. A file is fine for trying things out.
     // In production, use your own database instead.
     store: new FileTokenStore(".vorjo-tokens.json"),
 
@@ -82,7 +82,7 @@ async function handleWidget(req, res) {
 
     try {
         // This checks the signature, that it's a widget link, and that your Gear is installed
-        // on that shop. If anything is off, it throws and we show nothing.
+        // on that site. If anything is off, it throws and we show nothing.
         const { params, client } = await gear.widget(req.url);
 
         // Fetch the owner's settings and the product at the same time.
@@ -107,7 +107,7 @@ async function handleWidget(req, res) {
 
     res.writeHead(200, {
         "content-type": "text/html; charset=utf-8",
-        // A shop can use any domain, so any page may show this widget in a frame.
+        // A site can use any domain, so any page may show this widget in a frame.
         "content-security-policy": "frame-ancestors *",
         "cache-control": "no-store",
     });

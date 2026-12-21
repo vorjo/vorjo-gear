@@ -9,7 +9,7 @@ export type ManifestEvent = "settings.updated" | "order.created" | "order.paid" 
 export type Category = "marketing" | "reviews" | "shipping" | "analytics" | "widgets" | "productivity" | "customers" | "content" | "sales" | "payments";
 /** a Gear type ("type" in the manifest; none means public) */
 export type GearType = "private" | "unlisted" | "public" | "payments";
-/** a place on the shop's pages a widget can go */
+/** a place on the site's pages a widget can go */
 export type Slot = "home" | "product" | "footer" | "checkout" | "product.price.after" | "product.stock.after" | "product.cart.before" | "product.cart.after";
 /** a settings field type */
 export type FieldType = "text" | "textarea" | "number" | "money" | "checkbox" | "toggle" | "radio" | "select" | "multiselect" | "secret" | "url" | "email" | "color" | "date" | "products" | "collections" | "list" | "heading" | "connect" | "action" | "status";

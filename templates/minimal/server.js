@@ -1,6 +1,6 @@
 // __GEAR_NAME__
 //
-// A small private Gear. It listens for paid orders, and when it starts it looks at the shop's
+// A small private Gear. It listens for paid orders, and when it starts it looks at the site's
 // newest orders. Read it from top to bottom: each step is explained as it comes up.
 
 import http from "node:http";
@@ -30,7 +30,7 @@ const gear = createGear({
     // Your signing secret, from the Developer dashboard. `npm run dev` makes its own.
     secret: process.env.VORJO_SIGNING_SECRET,
 
-    // Where each shop's access token is saved. A file is fine for trying things out.
+    // Where each site's access token is saved. A file is fine for trying things out.
     // In production, use your own database instead.
     store: new FileTokenStore(".vorjo-tokens.json"),
 
@@ -39,7 +39,7 @@ const gear = createGear({
 });
 
 /*
- * Step 3: React to what happens in the shop
+ * Step 3: React to what happens in the site
  */
 
 // Vorjo calls this when an order is paid. The order itself is in event.data.
@@ -52,7 +52,7 @@ gear.on("order.paid", async (event, { shop }) => {
     );
 });
 
-// Vorjo calls this when someone installs your Gear. The SDK has already saved the shop's access
+// Vorjo calls this when someone installs your Gear. The SDK has already saved the site's access
 // token, so the client is ready to use right away.
 gear.on("app.installed", async (event, { client }) => {
     const orders = await client.orders.list({
@@ -64,7 +64,7 @@ gear.on("app.installed", async (event, { client }) => {
 });
 
 /*
- * Step 4 (optional): Connect a shop manually
+ * Step 4 (optional): Connect a site manually
  */
 
 // If your private Gear has no install address, Vorjo can't send you the token.

@@ -49,7 +49,7 @@ export const signLink = (secret, params, ts = nowSeconds()) => {
  * @param {string|URLSearchParams} options.url The full address, just the "?query", or a
  *   URLSearchParams.
  * @param {"widget"|"setup"} options.kind Which page you're checking: "widget" inside a widget,
- *   "setup" on your setup page. You must say, because widget links are public (any shop visitor
+ *   "setup" on your setup page. You must say, because widget links are public (any site visitor
  *   gets one). A setup page that accepted a widget link would let strangers act as the owner.
  */
 export const verifyLink = (

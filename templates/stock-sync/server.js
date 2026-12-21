@@ -1,10 +1,10 @@
 // __GEAR_NAME__
 //
-// Keeps a till (point of sale) and the shop's stock in sync with each other.
+// Keeps a till (point of sale) and the site's stock in sync with each other.
 //
-//   - The till sells something: it calls POST /pos/sale, and the shop's stock goes down.
+//   - The till sells something: it calls POST /pos/sale, and the site's stock goes down.
 //     This happens once, even if the till sends the same sale twice.
-//   - The shop sells something: Vorjo sends order.paid, and we tell the till. Here we only print
+//   - The site sells something: Vorjo sends order.paid, and we tell the till. Here we only print
 //     a line. Put your till's own API call there.
 //   - Stock runs low: Vorjo sends inventory.low. Here we print it too. In a real Gear you might
 //     send yourself an email or a message instead.
@@ -32,7 +32,7 @@ const gear = createGear({
     // Your signing secret, from the Developer dashboard.
     secret: process.env.VORJO_SIGNING_SECRET,
 
-    // Where each shop's access token is saved. A file is fine for trying things out.
+    // Where each site's access token is saved. A file is fine for trying things out.
     // In production, use your own database instead.
     store: new FileTokenStore(".vorjo-tokens.json"),
 
@@ -51,7 +51,7 @@ if (!POS_KEY) {
 }
 
 /*
- * Step 2: React to what happens in the shop
+ * Step 2: React to what happens in the site
  */
 
 // A web order was paid: tell the till to take the items off its own stock.
@@ -82,7 +82,7 @@ function send(res, status, body) {
     res.end(JSON.stringify(body));
 }
 
-// If your Gear is installed on exactly one shop, use that one.
+// If your Gear is installed on exactly one site, use that one.
 async function onlyShop() {
     const installs = await gear.store.list();
     return installs.length === 1 ? gear.client(installs[0]) : null;
@@ -118,7 +118,7 @@ async function handleSale(req, res) {
     const client = body.shop ? await gear.clientFor(body.shop) : await onlyShop();
     if (!client) {
         return send(res, 404, {
-            error: "The Gear isn't installed on that shop.",
+            error: "The Gear isn't installed on that site.",
         });
     }
 
@@ -132,7 +132,7 @@ async function handleSale(req, res) {
         if (!data.length) {
             results.push({
                 sku,
-                error: "No product with this SKU in the shop.",
+                error: "No product with this SKU on the site.",
             });
             continue;
         }

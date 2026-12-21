@@ -1,7 +1,7 @@
-// The API client for one shop's access token (it starts with "vgt_").
+// The API client for one site's access token (it starts with "vgt_").
 //
 // It talks to two APIs, and you rarely need to think about which:
-//   - The admin API (/v1/admin/...) manages the shop: products, orders, stock, blog posts
+//   - The admin API (/v1/admin/...) manages the site: products, orders, stock, blog posts
 //     and so on.
 //   - The REST API (/v1/sites/<site>/...) is the paged, cursor-based API that is also open to
 //     site API keys.
@@ -84,15 +84,15 @@ const seg = (v) => encodeURIComponent(String(v));
 export class VorjoClient {
     #token;
     /**
-     * Create a client for one shop.
+     * Create a client for one site.
      *
      * @param {object} options
-     * @param {string} options.token The shop's access token (vgt_...). You get it from the install
+     * @param {string} options.token The site's access token (vgt_...). You get it from the install
      *   notice, the Developer dashboard or OAuth. Keep it in your database, never in your code.
      * @param {string} [options.apiBase] Where Vorjo's API lives. The install notice tells you; the
      *   local simulator uses its own address. Defaults to https://api.vorjo.com.
-     * @param {string} [options.site] The shop's address name for the REST API. Defaults to "me",
-     *   which means "the shop this token belongs to".
+     * @param {string} [options.site] The site's address name for the REST API. Defaults to "me",
+     *   which means "the site this token belongs to".
      * @param {number} [options.retries] How many times to try again after a failure. Default 3.
      * @param {number} [options.maxRetryWait] The longest "Retry-After" wait we'll accept, in
      * seconds.
@@ -117,7 +117,7 @@ export class VorjoClient {
     } = {}) {
         if (!token || typeof token !== "string")
             throw new TypeError(
-                "Give the shop's access token (vgt_…). Keep it in your database or an environment variable, never in your code.",
+                "Give the site's access token (vgt_…). Keep it in your database or an environment variable, never in your code.",
             );
         this.#token = token;
         this.apiBase = String(apiBase)
@@ -131,7 +131,7 @@ export class VorjoClient {
         this.userAgent = userAgent;
         // After every call we remember what Vorjo said about your rate limit, so you can slow
         // down before you hit it: { limit, remaining }.
-        // (The limit is per Gear, per shop, per minute.)
+        // (The limit is per Gear, per site, per minute.)
         this.rateLimit = { limit: null, remaining: null };
         const a = (m, r, o) => this.adminRequest(m, r, o),
             R = (m, r, o) => this.restRequest(m, r, o);
@@ -338,14 +338,14 @@ export class VorjoClient {
     }
 
     /**
-     * Ask which shop this token belongs to, which Gear it is, and which permissions it has.
+     * Ask which site this token belongs to, which Gear it is, and which permissions it has.
      *
      * @returns {Promise<{ shop: object, gear: object, scopes: string[] }>}
      */
     shop() {
         return this.adminRequest("GET", "shop");
     }
-    /** Get the settings the shop owner saved for your Gear, including secret fields. */
+    /** Get the settings the site owner saved for your Gear, including secret fields. */
     async settings() {
         return (await this.adminRequest("GET", "gear/settings")).settings;
     }
@@ -353,7 +353,7 @@ export class VorjoClient {
     stats(q = {}) {
         return this.adminRequest("GET", `store/stats${qs(q)}`);
     }
-    /** Get the shop's visit and traffic numbers. Needs read_analytics. */
+    /** Get the site's visit and traffic numbers. Needs read_analytics. */
     analytics(q = {}) {
         return this.adminRequest("GET", `analytics${qs(q)}`);
     }

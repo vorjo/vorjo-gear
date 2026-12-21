@@ -1,10 +1,10 @@
 // __GEAR_NAME__
 //
-// A page inside the shop owner's Admin Panel. It lists the orders that are waiting to be packed,
+// A page inside the site owner's Admin Panel. It lists the orders that are waiting to be packed,
 // and lets the owner mark one as packed, which adds a note to the order.
 //
 // How it works: the Admin Panel shows your /admin page in a frame, and adds a "session" to the
-// address (/admin?session=...). The session is a short-lived signed token that says which shop
+// address (/admin?session=...). The session is a short-lived signed token that says which site
 // and which person opened the page. Check it on every request, and show nothing without it.
 
 import http from "node:http";
@@ -30,7 +30,7 @@ const gear = createGear({
     // Your signing secret, from the Developer dashboard.
     secret: process.env.VORJO_SIGNING_SECRET,
 
-    // Where each shop's access token is saved. A file is fine for trying things out.
+    // Where each site's access token is saved. A file is fine for trying things out.
     // In production, use your own database instead.
     store: new FileTokenStore(".vorjo-tokens.json"),
 

@@ -3,7 +3,7 @@
 // For every webhook it:
 //   - checks the signature, so you know the request really came from Vorjo,
 //   - answers Vorjo's "ping" check,
-//   - saves each shop's access token when your Gear is installed, and forgets it on uninstall,
+//   - saves each site's access token when your Gear is installed, and forgets it on uninstall,
 //   - skips deliveries it has already handled, because webhooks can arrive twice,
 //   - hands your code a ready-to-use API client for the right shop.
 //
@@ -40,7 +40,7 @@ export class Gear {
      * @param {string} options.id Your Gear's ID, like "my-gear-k7q2m9xd".
      * @param {string|string[]} options.secret Your signing secret (vgs_...) from the Developer
      *   dashboard. While you rotate it, pass both the new and the old one in a list, newest first.
-     * @param {object} [options.store] Where each shop's token is kept. The default keeps them in
+     * @param {object} [options.store] Where each site's token is kept. The default keeps them in
      *   memory, which is fine for trying things out. Use your own database in production.
      * @param {string} [options.apiBase] Point the API clients somewhere else. Only the local
      *   simulator needs this. Normally the install notice says where Vorjo's API is.
@@ -81,7 +81,7 @@ export class Gear {
      * Use "*" to hear about every event.
      *
      * Your handler gets the event, plus { shop, install, client, deliveryId }. The client is
-     * already set up for the shop that sent the event. If your handler throws, Vorjo sends the
+     * already set up for the site that sent the event. If your handler throws, Vorjo sends the
      * event again later.
      *
      * @example
@@ -99,7 +99,7 @@ export class Gear {
     }
     /**
      * Answer an Ask Vorjo action that you listed in your manifest's "ask" section.
-     * Whatever your handler returns is sent back to the shop owner.
+     * Whatever your handler returns is sent back to the site owner.
      *
      * @example
      * gear.askAction("push_order", async (params, { client }) => ({ message: "Done!" }));
@@ -128,7 +128,7 @@ export class Gear {
         });
     }
     /**
-     * Get the API client for a shop, looked up by its id or its address name.
+     * Get the API client for a site, looked up by its id or its address name.
      * Returns null if your Gear isn't installed there.
      */
     async clientFor(shop) {
@@ -201,7 +201,7 @@ export class Gear {
                 ...(this.#handlers.get("*") || []),
             ])
                 await h(ev, ctx);
-            // After an uninstall, forget the shop's token. It no longer works anyway.
+            // After an uninstall, forget the site's token. It no longer works anyway.
             if (
                 name === "app.uninstalled" &&
                 shop?.id &&
@@ -288,7 +288,7 @@ export class Gear {
 
     /**
      * Save a token you got another way, such as the one the Developer dashboard shows for a
-     * private Gear. We ask Vorjo which shop it belongs to, so you don't have to say.
+     * private Gear. We ask Vorjo which site it belongs to, so you don't have to say.
      */
     async addInstall({ token, apiBase } = {}) {
         const c = new VorjoClient({
@@ -342,7 +342,7 @@ export class Gear {
         )
             throw new SessionError(
                 "not_installed",
-                "This Gear has no token for that shop. Reinstall it there.",
+                "This Gear has no token for that site. Reinstall it there.",
             );
         return {
             claims,
@@ -353,7 +353,7 @@ export class Gear {
     }
     /**
      * Check the signed address of a widget frame.
-     * Widgets are public: anyone who opens the shop page can see them, so only show information
+     * Widgets are public: anyone who opens the site page can see them, so only show information
      * the page already shows.
      */
     widget(url) {
@@ -375,7 +375,7 @@ export class Gear {
         if (!install || String(install.installId) !== String(params.install))
             throw new LinkError(
                 "not_installed",
-                "This Gear has no token for that shop. Reinstall it there.",
+                "This Gear has no token for that site. Reinstall it there.",
             );
         return {
             params,

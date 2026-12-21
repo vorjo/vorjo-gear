@@ -1,8 +1,8 @@
 // OAuth 2 with PKCE, for unlisted and public Gears.
 //
-// How it works: the shop owner approves your Gear on a consent page in their Admin Panel. Vorjo
+// How it works: the site owner approves your Gear on a consent page in their Admin Panel. Vorjo
 // then sends them back to you with a one-time code, and your server swaps that code for the
-// shop's access token, using your client secret. Never do that swap in a browser.
+// site's access token, using your client secret. Never do that swap in a browser.
 //
 // A code lasts 5 minutes and works once. If someone uses it a second time, Vorjo revokes the
 // token it gave out, to be safe.
@@ -30,7 +30,7 @@ export const createPkce = () => {
 export const createState = () => crypto.randomBytes(16).toString("base64url");
 
 /**
- * Build the address of the consent page, where you send the shop owner.
+ * Build the address of the consent page, where you send the site owner.
  *
  * @param {object} options
  * @param {string} options.gearId Your Gear's ID (OAuth calls it the client_id).
@@ -38,7 +38,7 @@ export const createState = () => crypto.randomBytes(16).toString("base64url");
  *   the oauth.redirectUrls in your manifest exactly.
  * @param {string} options.challenge From createPkce().
  * @param {string} options.state From createState().
- * @param {string} [options.site] The shop's address name, if you already know it.
+ * @param {string} [options.site] The site's address name, if you already know it.
  * @param {string} [options.link] The install link value of an unlisted Gear, so the owner can
  *   install and approve in one step.
  */
@@ -117,7 +117,7 @@ const post = async (fetchFn, url, form) => {
 };
 
 /**
- * Swap the one-time code for the shop's access token. Do it within 5 minutes, and only once.
+ * Swap the one-time code for the site's access token. Do it within 5 minutes, and only once.
  *
  * Run this on your server only: it sends your client secret (VORJO_CLIENT_SECRET, which is the
  * same value as your signing secret). Without it Vorjo answers 401 invalid_client.

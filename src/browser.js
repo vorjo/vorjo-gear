@@ -1,5 +1,5 @@
 // Browser helpers for your admin page or widget. They let your page talk to the page that
-// shows it in a frame (the Admin Panel, or the shop's own page).
+// shows it in a frame (the Admin Panel, or the site's own page).
 //
 // This file uses no Node modules, so you can bundle it or serve it as it is. The starters serve
 // it at /vorjo-browser.js.
@@ -13,7 +13,7 @@
 //   // A fresh session token arrives every 4 minutes, or when you call refreshSession():
 //   panel.onSession((session) => { ... });
 //
-//   // Inside a widget on the shop's pages:
+//   // Inside a widget on the site's pages:
 //   const widget = connectWidget();
 //   widget.autoResize();
 
@@ -91,7 +91,7 @@ export const connectAdminPage = ({ portal = PORTAL_ORIGIN } = {}) => {
                 },
                 portal,
             ),
-        /** Open one of the shop's Admin Panel pages, like "orders" or "products". */
+        /** Open one of the site's Admin Panel pages, like "orders" or "products". */
         navigate: (path) =>
             post(
                 {
@@ -129,8 +129,8 @@ export const connectAdminPage = ({ portal = PORTAL_ORIGIN } = {}) => {
 };
 
 /**
- * Connect your widget to the shop page around it.
- * The shop can be on any domain, so we can't limit who receives messages. That's why a widget
+ * Connect your widget to the site page around it.
+ * The site can be on any domain, so we can't limit who receives messages. That's why a widget
  * should never send anything private.
  */
 export const connectWidget = () => ({

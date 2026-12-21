@@ -74,7 +74,7 @@ export const checkManifest = (manifest, { id, local = false } = {}) => {
         );
     if (m.type == null && !r.errors.some((e) => e.startsWith("type")))
         warnings.push(
-            'type: no type means a public Gear (listed for every shop after a review). Add "type": "private" for a Gear only your own shops use.',
+            'type: no type means a public Gear (listed for every site after a review). Add "type": "private" for a Gear only your own sites use.',
         );
     if (
         r.manifest.type === "private" &&

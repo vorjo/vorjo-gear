@@ -1,15 +1,15 @@
 # Vorjo Gear SDK
 
-Build **Gears** for Vorjo shops. A Gear is your own server that a Vorjo shop installs. It hears about orders and stock
-changes, reads and changes the shop's data with an access token, and can add a widget to the shop's pages or a page to the
+Build **Gears** for Vorjo sites. A Gear is your own server that a Vorjo site installs. It hears about orders and stock
+changes, reads and changes the site's data with an access token, and can add a widget to the site's pages or a page to the
 owner's Admin Panel.
 
 This package does the parts that are easy to get wrong:
 
 - **Webhooks**: checks Vorjo's signature on the raw body, in constant time, with a 5-minute replay window; answers the review's
   `ping`; skips a delivery it already handled; refuses events meant for another Gear.
-- **Installs**: keeps each shop's access token when the Gear is installed and forgets it on uninstall. Each handler gets an
-  API client for that shop only.
+- **Installs**: keeps each site's access token when the Gear is installed and forgets it on uninstall. Each handler gets an
+  API client for that site only.
 - **API client**: every route a Gear's token may call, with paging, waits on `429 Retry-After`, retries only when it's safe,
   and an `Idempotency-Key` on every REST `POST`.
 - **Manifest check**: Vorjo's own rules and messages (copied from the server, and tested against it).
@@ -48,7 +48,7 @@ const gear = createGear({
     // Its client secret (it starts with "vgs_").
     secret: process.env.VORJO_SIGNING_SECRET,
 
-    // Where each shop's token is kept. A file is fine for trying things out.
+    // Where each site's token is kept. A file is fine for trying things out.
     // Use your own database in production.
     store: new FileTokenStore(),
 });
@@ -114,11 +114,11 @@ Workers, Deno, Bun, Hono, Next.js: `fetchWebhook(gear)` from `vorjo-gear/fetch` 
 ## Good to know
 
 - **Local addresses:** Vorjo sends webhooks only to public `https://` addresses; `localhost` and private networks are refused.
-  Use `vorjo-gear dev` on your computer, then put the server online (or use a tunnel) to try it on a real shop.
+  Use `vorjo-gear dev` on your computer, then put the server online (or use a tunnel) to try it on a real site.
 - **Raw body:** the signature covers the exact bytes. Give the SDK the raw body, never `JSON.parse`d data.
 - **Tokens** are never logged or printed by the SDK. `FileTokenStore` is for trying things out: in production, keep tokens in your
   database (any object with `get`, `set`, `delete`, `findBySlug`, `list`).
-- **Paid Gears:** Vorjo bills the shop. An install that works is a paying (or trialling) shop; `isPaying(install)` tells live
+- **Paid Gears:** Vorjo bills the site. An install that works is a paying (or trialing) site; `isPaying(install)` tells live
   installs from your own site (`dev`) and reviewers (`review`). There's no billing API.
 - **Payment Gears** (checkout payment methods) are invite-only. The types are here (`PaymentManifest`); the guide is at
   vorjo.com/developers/payment-gears.
