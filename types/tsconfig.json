@@ -1,0 +1,21 @@
+{
+    "compilerOptions": {
+        "strict": true,
+        "noEmit": true,
+        "module": "nodenext",
+        "moduleResolution": "nodenext",
+        "target": "es2022",
+        "lib": ["es2022", "dom"],
+        "types": ["node"],
+        "skipLibCheck": false
+    },
+    "files": [
+        "index.d.ts",
+        "node.d.ts",
+        "express.d.ts",
+        "fetch.d.ts",
+        "browser.d.ts",
+        "testing.d.ts",
+        "check-types.ts"
+    ]
+}

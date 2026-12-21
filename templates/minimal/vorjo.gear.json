@@ -1,0 +1,9 @@
+{
+    "id": "__GEAR_ID__",
+    "type": "__GEAR_TYPE__",
+    "name": "__GEAR_NAME__",
+    "category": "productivity",
+    "scopes": ["read_orders"],
+    "webhooks": [{ "event": "order.paid", "url": "https://gear.example.com/webhooks" }],
+    "install": { "webhook": "https://gear.example.com/webhooks" }
+}

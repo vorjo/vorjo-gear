@@ -1,0 +1,4 @@
+node_modules/
+.env
+.vorjo-tokens.json
+*.log

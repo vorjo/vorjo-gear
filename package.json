@@ -1,0 +1,88 @@
+{
+    "name": "vorjo-gear",
+    "version": "0.1.0",
+    "description": "Build Gears (add-ons, apps, plugins) for Vorjo shops: webhook signatures, the install handshake, an API client, manifest checks, a local simulator and starters.",
+    "license": "MIT",
+    "type": "module",
+    "vorjo": {
+        "published": false,
+        "github": "vorjo/vorjo-gear"
+    },
+    "engines": {
+        "node": ">=20"
+    },
+    "main": "./src/index.js",
+    "types": "./types/index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./types/index.d.ts",
+            "default": "./src/index.js"
+        },
+        "./node": {
+            "types": "./types/node.d.ts",
+            "default": "./src/adapters/node.js"
+        },
+        "./express": {
+            "types": "./types/express.d.ts",
+            "default": "./src/adapters/express.js"
+        },
+        "./fetch": {
+            "types": "./types/fetch.d.ts",
+            "default": "./src/adapters/fetch.js"
+        },
+        "./browser": {
+            "types": "./types/browser.d.ts",
+            "default": "./src/browser.js"
+        },
+        "./testing": {
+            "types": "./types/testing.d.ts",
+            "default": "./src/dev/testing.js"
+        },
+        "./cli": "./bin/vorjo-gear.js",
+        "./package.json": "./package.json"
+    },
+    "bin": {
+        "vorjo-gear": "bin/vorjo-gear.js",
+        "create-vorjo-gear": "bin/create-vorjo-gear.js"
+    },
+    "files": [
+        "src/",
+        "types/",
+        "!types/check-types.ts",
+        "!types/tsconfig.json",
+        "bin/",
+        "templates/",
+        "README.md",
+        "LICENSE"
+    ],
+    "scripts": {
+        "test": "npm run format:check && NODE_ENV=test node --test --test-concurrency=1 test/*.test.mjs",
+        "types": "tsc -p types/tsconfig.json",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
+    },
+    "keywords": [
+        "vorjo",
+        "gear",
+        "gears",
+        "add-on",
+        "app",
+        "plugin",
+        "webhooks",
+        "shop",
+        "ecommerce",
+        "sdk"
+    ],
+    "sideEffects": false,
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/vorjo/vorjo-gear.git"
+    },
+    "homepage": "https://vorjo.com/developers/gear-sdk",
+    "bugs": {
+        "url": "https://github.com/vorjo/feedback/issues"
+    },
+    "devDependencies": {
+        "prettier": "^3.10.3"
+    }
+}

@@ -1,0 +1,14 @@
+{
+    "name": "__GEAR_ID__",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "start": "node server.js",
+        "dev": "vorjo-gear dev",
+        "check": "vorjo-gear check",
+        "sale": "node sale.js"
+    },
+    "engines": {
+        "node": ">=20.12"
+    }
+}

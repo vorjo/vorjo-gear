@@ -1,0 +1,10 @@
+// Tools for your own tests: a pretend Vorjo API and a sender of signed events. They're the same
+// ones `vorjo-gear dev` uses.
+//
+//   import { createMockVorjo, createSimulator, signWebhook } from "vorjo-gear/testing";
+export { createMockVorjo } from "./mock-api.js";
+export { createSimulator, localize, localizeManifest } from "./simulator.js";
+export { SHOP, products, order, booking, dataFor } from "./samples.js";
+export { signWebhook } from "../webhooks.js";
+export { signLink } from "../links.js";
+export { signSession } from "../session.js";

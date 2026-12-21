@@ -1,0 +1,34 @@
+{
+    "id": "__GEAR_ID__",
+    "type": "__GEAR_TYPE__",
+    "name": "__GEAR_NAME__",
+    "category": "productivity",
+    "scopes": ["read_products"],
+    "origins": ["https://gear.example.com"],
+    "settings": [
+        {
+            "key": "lowStock",
+            "label": "Say \"only a few left\" at",
+            "type": "number",
+            "default": 3,
+            "help": "Shown when a product has this many or fewer in stock."
+        },
+        {
+            "key": "note",
+            "label": "Line under the price",
+            "type": "text",
+            "default": "Free returns within 30 days",
+            "placeholder": "Text"
+        }
+    ],
+    "widgets": [
+        {
+            "slot": "product.price.after",
+            "type": "iframe",
+            "url": "https://gear.example.com/widget",
+            "height": 48,
+            "label": "Stock note"
+        }
+    ],
+    "install": { "webhook": "https://gear.example.com/webhooks" }
+}

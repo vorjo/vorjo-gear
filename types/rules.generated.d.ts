@@ -1,0 +1,35 @@
+// Generated from Vorjo's own server code. Don't edit by hand: it's regenerated from the server.
+/** a permission a Gear can ask for */
+export type Scope = "read_products" | "write_products" | "read_orders" | "write_orders" | "read_customers" | "read_content" | "write_content" | "read_analytics" | "read_sales" | "write_sales" | "read_inventory" | "write_inventory" | "read_bookings" | "write_bookings" | "write_availability";
+/** the same permission written "area:level", as REST API keys do; saved as the Scope */
+export type ScopeAlias = "products:read" | "products:write" | "orders:read" | "orders:write" | "customers:read" | "content:read" | "content:write" | "analytics:read" | "sales:read" | "sales:write" | "inventory:read" | "inventory:write" | "bookings:read" | "bookings:write" | "availability:write";
+/** an event a Gear can subscribe to in its manifest */
+export type ManifestEvent = "settings.updated" | "order.created" | "order.paid" | "order.fulfilled" | "order.refunded" | "product.updated" | "customer.created" | "app.installed" | "app.uninstalled" | "order.cancelled" | "order.disputed" | "booking.created" | "booking.cancelled" | "inventory.low";
+/** a Gear Shop category */
+export type Category = "marketing" | "reviews" | "shipping" | "analytics" | "widgets" | "productivity" | "customers" | "content" | "sales" | "payments";
+/** a Gear type ("type" in the manifest; none means public) */
+export type GearType = "private" | "unlisted" | "public" | "payments";
+/** a place on the shop's pages a widget can go */
+export type Slot = "home" | "product" | "footer" | "checkout" | "product.price.after" | "product.stock.after" | "product.cart.before" | "product.cart.after";
+/** a settings field type */
+export type FieldType = "text" | "textarea" | "number" | "money" | "checkbox" | "toggle" | "radio" | "select" | "multiselect" | "secret" | "url" | "email" | "color" | "date" | "products" | "collections" | "list" | "heading" | "connect" | "action" | "status";
+/** which pages a site script runs on */
+export type ScriptPages = "all" | "thank-you";
+export declare const SCOPES: Record<Scope, string>;
+export declare const SCOPE_ROWS: Record<Scope, { area: string; level: string; label: string }>;
+export declare const APP_SCOPES: Scope[];
+export declare const EVENTS: Record<ManifestEvent, Scope | null>;
+export declare const CATEGORIES: Record<Category, string>;
+export declare const UNAVAILABLE: Partial<Record<Category, string>>;
+export declare const PRICE: { min: number; max: number; maxTrialDays: number };
+export declare const TYPES: Record<GearType, string>;
+export declare const OPEN_TYPES: GearType[];
+export declare const SLOTS: Record<Slot, string>;
+export declare const PRODUCT_PLACES: Slot[];
+export declare const SENSITIVE_PAGES: string[];
+export declare const FIELD_TYPES: FieldType[];
+export declare const SCRIPT_PAGES: ScriptPages[];
+export declare const REST_AREAS: Record<string, string>;
+export declare const SESSION: { ttl: number; max: number };
+export declare const FRAME_SANDBOX: string;
+export declare const FRAME_MESSAGES: string[];

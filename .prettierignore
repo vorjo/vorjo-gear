@@ -1,0 +1,9 @@
+node_modules/
+package-lock.json
+*.tgz
+# Generated from the Vorjo server; never edit or reformat by hand.
+src/rules.generated.js
+src/validate.generated.js
+types/rules.generated.d.ts
+# Starter READMEs hold __PLACEHOLDERS__ that Prettier would turn into bold text.
+templates/*/README.md
