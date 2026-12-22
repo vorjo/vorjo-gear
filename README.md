@@ -29,8 +29,9 @@ npm run dev
 ```
 
 The SDK isn't on npm yet: npx gets it from this repository, and each new Gear keeps its own copy. Without GitHub
-access, the same package is at https://vorjo.com/developers/sdk/vorjo-gear-0.1.0.tgz
-(`npx --yes --package <that address> vorjo-gear create my-gear`). For AI coding tools and
+access, the same package is at https://vorjo.com/developers/sdk/vorjo-gear-latest.tgz
+(`npx --yes --package <that address> vorjo-gear create my-gear`). To pin a version, use its
+number instead of `latest`, like `vorjo-gear-0.1.2.tgz`; every version stays available. For AI coding tools and
 scripts, pass everything as flags: `--name`, `--type private|unlisted|public`,
 `--starter minimal|widget|stock-sync|admin-page`, `--yes`.
 
