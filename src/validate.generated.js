@@ -63,7 +63,7 @@ const validateForm = (raw, ctx) => {
   const field = (f, p, tab) => {
     if (!f || typeof f !== "object" || Array.isArray(f)) { err(p, "must be an object"); return null; }
     const type = String(f.type || "text"); if (!TYPES.includes(type)) { err(`${p}.type`, `"${plain(type, 30)}" isn't a field type (use ${TYPES.join(", ")})`); return null; }
-    for (const k of Object.keys(f)) if (!PROPS.has(k)) err(`${p}.${plain(k, 30)}`, "isn't a field property");
+    for (const k of Object.keys(f)) if (!PROPS.has(k) && !(k === "tab" && tab && f.tab === tab)) err(`${p}.${plain(k, 30)}`, "isn't a field property"); // tab: written by this check itself, so a saved manifest passes again
     let key = String(f.key ?? "");
     if (type === "heading" && !key) key = `heading${all.length + 1}`;
     if (!SKEY.test(key)) err(`${p}.key`, "use letters and numbers only, starting with a letter (e.g. apiKey)");
@@ -438,8 +438,13 @@ const validate = (input, { id } = {}) => {
   // the App URL (Create Gear): where the owner opens the Gear, and where an install hands over to start OAuth
   if (m.appUrl != null && m.appUrl !== "") { const u = url("appUrl", m.appUrl); if (u) out.appUrl = u; }
   if (out.scopes.length && !out.install.webhook && !priv && !out.oauth) err("install.webhook", "is required when the Gear asks for permissions (its access token is sent there), unless it uses oauth");
-  // a payment Gear: the "payment" part; no scripts or widgets (it never runs anything on the site's pages)
-  if (pay) { out.payment = AP.validatePayment(m.payment, { err, url }); if (out.scripts.length || out.widgets.length) err(out.scripts.length ? "scripts" : "widgets", "payment Gears can't add scripts or widgets to the shop"); }
+  // a payment Gear: the "payment" part. It never runs anything in the site's own pages: no scripts and no
+  // HTML widgets, only framed ones from its own address
+  if (pay) {
+    out.payment = AP.validatePayment(m.payment, { err, url });
+    if (out.scripts.length) err("scripts", "payment Gears can't add scripts to the shop. Use a framed widget (type \"iframe\") to show something on its pages");
+    if (out.widgets.some((w) => w.type === "html")) err("widgets", "payment Gears can't add html widgets to the shop. Use type \"iframe\"");
+  }
   else if (m.payment != null) err("payment", "must be an object (label, methods, currencies, sessionUrl, verifyUrl, refundUrl)");
   if (priv) missing.length = 0; // never reviewed or listed: nothing more is needed than a valid manifest
   else if (pay) missing.splice(0, missing.length, ...missing.filter((x) => x.startsWith("developer."))); // never listed: its go-live review checks the company and policies

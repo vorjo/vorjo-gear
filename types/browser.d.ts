@@ -10,4 +10,14 @@ export interface AdminPage {
     close(): void;
 }
 export declare function connectAdminPage(opts?: { portal?: string }): AdminPage;
-export declare function connectWidget(): { resize(height: number): void; autoResize(): () => void };
+export type WidgetAction = "hide" | "show" | "checkout" | "open";
+export interface Widget {
+    resize(height: number): void;
+    autoResize(): () => void;
+    ready(): Promise<WidgetAction[]>;
+    hide(): Promise<void>;
+    show(): Promise<void>;
+    checkout(items: { variant: string | number; quantity: number }[]): void;
+    open(url: string): void;
+}
+export declare function connectWidget(): Widget;

@@ -16,6 +16,8 @@
 //   // Inside a widget on the site's pages:
 //   const widget = connectWidget();
 //   widget.autoResize();
+//   widget.hide(); // nothing to show: take no space
+//   buyButton.onclick = () => widget.checkout([{ variant: "123", quantity: 1 }]);
 
 export const PORTAL_ORIGIN = "https://portal.vorjo.com";
 
@@ -133,23 +135,74 @@ export const connectAdminPage = ({ portal = PORTAL_ORIGIN } = {}) => {
  * The site can be on any domain, so we can't limit who receives messages. That's why a widget
  * should never send anything private.
  */
-export const connectWidget = () => ({
-    resize: (height) =>
-        post(
-            {
-                type: "vorjo:resize",
-                height: Math.round(height),
-            },
-            "*",
-        ),
-    autoResize: () =>
-        watchHeight((h) =>
+export const connectWidget = () => {
+    // The browser tells the page whether the shopper just clicked in this frame. The page only
+    // acts on checkout() and open() when they did.
+    const send = (message) => {
+        if (typeof window !== "undefined" && window.parent && window.parent !== window)
+            window.parent.postMessage(message, {
+                targetOrigin: "*",
+                includeUserActivation: true,
+            });
+    };
+    let asked = null;
+    // Ask what this page can do. The page may still be loading, so keep asking for 10 seconds.
+    const ready = () =>
+        (asked ||= new Promise((resolve) => {
+            if (typeof window === "undefined" || window.parent === window) return resolve([]);
+            let left = 20;
+            const done = (can) => {
+                clearInterval(timer);
+                window.removeEventListener("message", onMessage);
+                resolve(can);
+            };
+            const onMessage = (e) => {
+                if (e.source === window.parent && e.data?.type === "vorjo:ready")
+                    done(Array.isArray(e.data.can) ? e.data.can : []);
+            };
+            const ask = () => (left-- > 0 ? send({ type: "vorjo:ready" }) : done([]));
+            const timer = setInterval(ask, 500);
+            window.addEventListener("message", onMessage);
+            ask();
+        }));
+    const whenReady = (message) => ready().then((can) => void (can.length && send(message)));
+    return {
+        resize: (height) =>
             post(
                 {
                     type: "vorjo:resize",
-                    height: Math.max(40, Math.min(2000, h)),
+                    height: Math.round(height),
                 },
                 "*",
             ),
-        ),
-});
+        autoResize: () =>
+            watchHeight((h) =>
+                post(
+                    {
+                        type: "vorjo:resize",
+                        height: Math.max(40, Math.min(2000, h)),
+                    },
+                    "*",
+                ),
+            ),
+        /**
+         * What this page lets your widget do: a list with "hide", "show", "checkout" and "open".
+         * It's shorter on cart, checkout and account pages, and empty when the page doesn't answer.
+         */
+        ready,
+        /** Take no space on the page, for a widget with nothing to show. */
+        hide: () => whenReady({ type: "vorjo:hide" }),
+        /** Show the widget again after hide(). */
+        show: () => whenReady({ type: "vorjo:show" }),
+        /**
+         * Go to the shop's checkout with these items: [{ variant: "123", quantity: 1 }].
+         * Call it from a click handler. Up to 10 items, 1 to 10 of each.
+         */
+        checkout: (items) => send({ type: "vorjo:checkout", items }),
+        /**
+         * Open an information page in a window over the shop. Call it from a click handler.
+         * The address must be https and on one of your Gear's origins.
+         */
+        open: (url) => send({ type: "vorjo:open", url: String(url) }),
+    };
+};
