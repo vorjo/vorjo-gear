@@ -9,6 +9,8 @@ import { signWebhook } from "../webhooks.js";
 import { signLink } from "../links.js";
 import { signSession } from "../session.js";
 import { checkManifest } from "../manifest.js";
+import { fieldsOf } from "../validate.generated.js";
+import { createPaymentSimulator } from "./payments.js";
 import { SHOP, dataFor } from "./samples.js";
 
 /**
@@ -32,6 +34,9 @@ export const localizeManifest = (manifest, localOrigin) => {
         ...[
             manifest.install?.webhook,
             manifest.install?.configUrl,
+            manifest.payment?.sessionUrl,
+            manifest.payment?.verifyUrl,
+            manifest.payment?.refundUrl,
             ...(manifest.webhooks || []).map((w) => w.url),
         ]
             .filter(Boolean)
@@ -61,18 +66,22 @@ export const localizeManifest = (manifest, localOrigin) => {
     };
     return walk(manifest);
 };
+// Fields with no value of their own, secrets (your Gear sees them only once the owner saves one),
+// and fields whose value is a list.
+const NO_DEFAULT = new Set(["heading", "secret", "connect", "action", "status"]),
+    LISTS = new Set(["list", "multiselect", "products", "collections"]);
 const defaults = (mf) =>
     Object.fromEntries(
-        (mf.settings || [])
-            .filter((f) => f.type !== "heading" && f.type !== "secret")
+        fieldsOf(mf)
+            .filter((f) => !NO_DEFAULT.has(f.type))
             .map((f) => [
                 f.key,
                 f.default ??
-                    (f.type === "toggle"
+                    (f.type === "toggle" || f.type === "checkbox"
                         ? false
                         : f.type === "number"
                           ? 0
-                          : f.type === "list"
+                          : LISTS.has(f.type)
                             ? []
                             : ""),
             ]),
@@ -94,7 +103,19 @@ export const createSimulator = ({ manifest, local, secret, api, fetch: f = globa
         }).manifest,
         id = mf.id,
         shop = api?.shop || SHOP,
-        installId = api?.installId || "1";
+        installId = api?.installId || "1",
+        buttons = fieldsOf(mf).filter((x) => x.type === "action");
+    const payments = mf.payment
+        ? createPaymentSimulator({
+              manifest: mf,
+              secret,
+              shop,
+              origin: api?.url,
+              fetch: f,
+          })
+        : null;
+    // The mock API hands your payment webhooks to it.
+    if (payments && api) api.payments = payments;
     const deliver = async (url, event, data) => {
         const body = JSON.stringify({
             id: crypto.randomUUID(),
@@ -224,6 +245,23 @@ export const createSimulator = ({ manifest, local, secret, api, fetch: f = globa
          * are tried out.
          */
         post: deliver,
+        /** Press an Action button on the settings form, or all of them. */
+        action: (key) =>
+            Promise.all(
+                buttons
+                    .filter((b) => !key || b.key === key)
+                    .map((b) =>
+                        deliver(b.url, "settings.action", {
+                            installId,
+                            action: b.key,
+                            requestedBy: "Owner",
+                        }),
+                    ),
+            ),
+        /** The keys of the Action buttons on your settings form. */
+        actions: () => buttons.map((b) => b.key),
+        /** Vorjo's side of the payments, for a Payment Gear. See createPaymentSimulator. */
+        payments,
         /** The list of events your manifest subscribes to. */
         events: () =>
             [...new Set((mf.webhooks || []).map((w) => w.event))].filter(

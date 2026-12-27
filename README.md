@@ -15,7 +15,9 @@ This package does the parts that are easy to get wrong:
 - **Manifest check**: Vorjo's own rules and messages (copied from the server, and tested against it).
 - **Admin pages and widgets**: session tokens and signed links, the frame headers, and a small browser helper.
 - **A local simulator**: `vorjo-gear dev` runs your Gear against a local test store with signed test events. No account needed.
-- **Starters**: a minimal private Gear, a product page widget, a stock sync for a till (POS), and an admin page.
+- **Payments**: signed payment sessions, verify and refund calls, and a test that plays Vorjo's side of the whole payment flow.
+- **Starters**: a minimal private Gear, a product page widget, a stock sync for a till (POS), an admin page,
+  and a way to pay at checkout.
 
 Node 20 or newer. No dependencies. Plain JavaScript with full TypeScript types.
 
@@ -31,9 +33,9 @@ npm run dev
 The SDK isn't on npm yet: npx gets it from this repository, and each new Gear keeps its own copy. Without GitHub
 access, the same package is at https://vorjo.com/developers/sdk/vorjo-gear-latest.tgz
 (`npx --yes --package <that address> vorjo-gear create my-gear`). To pin a version, use its number instead of `latest`,
-like `vorjo-gear-0.1.4.tgz`; every version stays available. For AI coding tools and
+like `vorjo-gear-0.1.5.tgz`; every version stays available. For AI coding tools and
 scripts, pass everything as flags: `--name`, `--type private|unlisted|public`,
-`--starter minimal|widget|stock-sync|admin-page`, `--yes`.
+`--starter minimal|widget|stock-sync|admin-page|payment`, `--yes`.
 
 ## A small Gear
 
@@ -86,7 +88,8 @@ Workers, Deno, Bun, Hono, Next.js: `fetchWebhook(gear)` from `vorjo-gear/fetch` 
     Lost it? **Rotate** on the Gear's page: the old secret keeps working for 24 hours, and webhooks carry both signatures meanwhile (the SDK checks both).
 
 3. **Install** on one of your sites. No token is shown at install. The access token reaches your Gear one of three ways:
-    - **Install address** (`install.webhook`): Vorjo sends `app.installed` with the token, once; the SDK saves it.
+    - **Install address** (`install.webhook`): Vorjo sends `app.installed` with the token; the SDK saves it. **Reconnect** in
+      the Developer dashboard sends a new token, which replaces the old one.
     - **No install address, no OAuth** (private Gears): press **Show token** next to the site under **Installed on**, then
       `gear.addInstall({ token })`. **New token** makes another and stops the old one.
     - **OAuth** (`oauth.redirectUrls`): the install notice has no token (`data.oauth: true`). Send the owner to
@@ -106,11 +109,11 @@ Workers, Deno, Bun, Hono, Next.js: `fetchWebhook(gear)` from `vorjo-gear/fetch` 
 
 ## The commands
 
-|                                      |                                                                                                                                                                                  |
-| ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vorjo-gear create [folder]`         | Create a Gear from a starter (`create-vorjo-gear` does the same)                                                                                                                 |
-| `vorjo-gear check [vorjo.gear.json]` | Check the manifest with Vorjo's own rules. `--submit` also lists what a review needs; `--json` for tools                                                                         |
-| `vorjo-gear dev`                     | Start your server (`node server.js` or `npm start`) with a mock Vorjo API and send it signed events. `--send all --exit` runs everything once and exits (for tests and AI tools) |
+|                                      |                                                                                                                                                                                                                                                  |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `vorjo-gear create [folder]`         | Create a Gear from a starter (`create-vorjo-gear` does the same)                                                                                                                                                                                 |
+| `vorjo-gear check [vorjo.gear.json]` | Check the manifest with Vorjo's own rules. `--submit` also lists what a review needs; `--json` for tools                                                                                                                                         |
+| `vorjo-gear dev`                     | Start your server (`node server.js` or `npm start`) with a mock Vorjo API and send it signed events. `--send all --exit` runs everything once and exits (for tests and AI tools). `--send payment --pay-cmd "node pay.js"` runs the payment test |
 
 ## Good to know
 
@@ -121,8 +124,8 @@ Workers, Deno, Bun, Hono, Next.js: `fetchWebhook(gear)` from `vorjo-gear/fetch` 
   database (any object with `get`, `set`, `delete`, `findBySlug`, `list`).
 - **Paid Gears:** Vorjo bills the site. An install that works is a paying (or trialing) site; `isPaying(install)` tells live
   installs from your own site (`dev`) and reviewers (`review`). There's no billing API.
-- **Payment Gears** (checkout payment methods) are invite-only. The types are here (`PaymentManifest`); the guide is at
-  vorjo.com/developers/payment-gears.
+- **Payment Gears** (checkout payment methods): start with `--starter payment` and `npm run test:payment`. You can make a private one for
+  your own sites; public and unlisted ones are invite-only. The guide is at vorjo.com/developers/payment-gears.
 
 Docs: [Build your first Gear](https://vorjo.com/developers/build-your-first-gear) ·
 [SDK reference](https://vorjo.com/developers/gear-sdk) · [Build a Gear with AI](https://vorjo.com/developers/build-with-ai)

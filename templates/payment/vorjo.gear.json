@@ -1,0 +1,92 @@
+{
+    "id": "__GEAR_ID__",
+    "type": "__GEAR_TYPE__",
+    "name": "__GEAR_NAME__",
+    "category": "payments",
+    "scopes": ["read_products"],
+    "origins": ["https://gear.example.com"],
+    "payment": {
+        "label": "Acme Pay",
+        "hint": "You'll pay on Acme Pay's page, then come straight back.",
+        "methods": ["wallet"],
+        "currencies": ["USD", "EUR", "GBP"],
+        "sessionUrl": "https://gear.example.com/pay",
+        "verifyUrl": "https://gear.example.com/verify",
+        "refundUrl": "https://gear.example.com/refund",
+        "partialRefunds": true,
+        "testWhen": { "field": "mode", "equals": "test" }
+    },
+    "settings": {
+        "tabs": [
+            {
+                "id": "account",
+                "label": "Account",
+                "sections": [
+                    {
+                        "title": "Your Acme Pay account",
+                        "fields": [
+                            {
+                                "key": "mode",
+                                "label": "Mode",
+                                "type": "radio",
+                                "default": "test",
+                                "description": "In Test, only your site's preview shows Acme Pay.",
+                                "options": [
+                                    { "value": "test", "label": "Test" },
+                                    { "value": "live", "label": "Real payments" }
+                                ]
+                            },
+                            {
+                                "key": "merchantId",
+                                "label": "Merchant ID",
+                                "type": "text",
+                                "required": true,
+                                "placeholder": "Merchant ID",
+                                "description": "From your Acme Pay dashboard.",
+                                "show_if": { "field": "mode", "equals": "live" }
+                            },
+                            {
+                                "key": "apiKey",
+                                "label": "Secret key",
+                                "type": "secret",
+                                "required": true,
+                                "description": "Also in your Acme Pay dashboard.",
+                                "show_if": { "field": "mode", "equals": "live" }
+                            },
+                            {
+                                "key": "checkKeys",
+                                "label": "Check the keys",
+                                "type": "action",
+                                "url": "https://gear.example.com/webhooks",
+                                "show_if": { "field": "mode", "equals": "live" }
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                "id": "product-page",
+                "label": "Product page",
+                "fields": [
+                    {
+                        "key": "minimum",
+                        "label": "Show the 4 payments line from",
+                        "type": "money",
+                        "default": 10,
+                        "description": "Products cheaper than this don't show it."
+                    }
+                ]
+            }
+        ]
+    },
+    "widgets": [
+        {
+            "slot": "product.price.after",
+            "type": "iframe",
+            "url": "https://gear.example.com/widget",
+            "height": 40,
+            "label": "Acme Pay under the price"
+        }
+    ],
+    "install": { "webhook": "https://gear.example.com/webhooks" }
+}

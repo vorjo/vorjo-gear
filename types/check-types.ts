@@ -4,8 +4,10 @@ import {
     MemoryTokenStore,
     defineGear,
     VorjoClient,
+    toMinorUnits,
     type WebhookEvent,
 } from "./index.js";
+import { runPaymentTest, type Simulator } from "./testing.js";
 const gear = createGear({
     id: "my-gear",
     secret: "vgs_x",
@@ -38,3 +40,43 @@ async function f() {
     return [m, e];
 }
 f();
+
+// A Payment Gear, with settings in tabs and a button on them.
+gear.settingsAction("checkKeys", async ({ client }) => ({
+    message: (await client?.settings())?.apiKey ? "Works" : "Add your key",
+}));
+async function payment(token: string, body: string, headers: Record<string, string>) {
+    const session = gear.paymentSession(token);
+    const cents: number | null = toMinorUnits(session.amount, session.currency);
+    const answer = await gear.sendPaymentEvent(session, {
+        reference: "acme_1",
+    });
+    const refund = gear.paymentCall({
+        body,
+        headers,
+    });
+    return [cents, answer.result === "paid", refund.refund, refund.reason];
+}
+defineGear({
+    id: "acme-pay",
+    name: "Acme Pay",
+    settings: {
+        tabs: [
+            {
+                id: "account",
+                label: "Account",
+                sections: [
+                    { title: "Keys", fields: [{ key: "apiKey", label: "Key", type: "secret" }] },
+                ],
+            },
+        ],
+    },
+});
+async function test(sim: Simulator) {
+    const t = await runPaymentTest({
+        payments: sim.payments!,
+        pay: async ({ url }) => ({ ok: (await fetch(url)).ok }),
+    });
+    return t.review.every((r) => r.state === "pass");
+}
+export { payment, test };

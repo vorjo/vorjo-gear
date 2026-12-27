@@ -11,6 +11,7 @@
 import { verifyWebhook, WebhookError } from "./webhooks.js";
 import { verifyLink, LinkError } from "./links.js";
 import { verifySession, SessionError, PORTAL_ORIGIN, adminPageHeaders } from "./session.js";
+import { verifyPaymentSession, verifyPaymentCall, sendPaymentEvent } from "./payments.js";
 import { VorjoClient } from "./client.js";
 import { MemoryTokenStore } from "./store.js";
 import { header, GearError } from "./util.js";
@@ -117,6 +118,21 @@ export class Gear {
         return this;
     }
 
+    /**
+     * Answer a button (a field of type "action") on your settings form, by its key.
+     * The owner sees the message you return. If your handler throws, they see its message instead.
+     *
+     * @example
+     * gear.settingsAction("checkKeys", async ({ client }) => {
+     *     const settings = await client.settings();
+     *     return { message: settings.apiKey ? "Your key works." : "Add your key first." };
+     * });
+     */
+    settingsAction(key, handler) {
+        this.#ask.set(`button:${key}`, handler);
+        return this;
+    }
+
     /** Get an API client for one install, or null if we don't have a token for it. */
     client(install) {
         if (!install?.token) return null;
@@ -177,6 +193,12 @@ export class Gear {
                 ok: true,
             });
         if (name === "ask.action" || name === "ask.tool") return this.#askCall(ev);
+        if (
+            name === "settings.action" &&
+            (this.#ask.has(`button:${ev.data?.action}`) ||
+                !(this.#handlers.has(name) || this.#handlers.has("*")))
+        )
+            return this.#askCall(ev);
         // Step 4: webhooks can arrive twice, so skip a delivery we've already handled.
         if (delivery && (this.#seen.has(delivery) || this.#busy.has(delivery)))
             return json(200, {
@@ -260,25 +282,24 @@ export class Gear {
         );
     }
     async #askCall(ev) {
-        const kind = ev.event === "ask.action" ? "action" : "tool",
-            id = ev.data?.[kind],
+        const kind = { "ask.action": "action", "ask.tool": "tool" }[ev.event] || "button",
+            id = ev.data?.[kind === "button" ? "action" : kind],
             h = this.#ask.get(`${kind}:${id}`);
         if (!h)
             return json(404, {
                 error: `This Gear doesn't answer the ${kind} "${id}".`,
             });
-        const install = ev.shop?.id ? await this.store.get(ev.shop.id) : null;
+        const install = ev.shop?.id ? await this.store.get(ev.shop.id) : null,
+            ctx = {
+                shop: ev.shop,
+                install,
+                client: this.client(install),
+                requestedBy: ev.data?.requestedBy || "",
+                event: ev,
+            };
         try {
-            return json(
-                200,
-                (await h(ev.data?.params || {}, {
-                    shop: ev.shop,
-                    install,
-                    client: this.client(install),
-                    requestedBy: ev.data?.requestedBy || "",
-                    event: ev,
-                })) || {},
-            );
+            const answer = await (kind === "button" ? h(ctx) : h(ev.data?.params || {}, ctx));
+            return json(200, answer || {});
         } catch (e) {
             return json(422, {
                 error: String(e?.message || e).slice(0, 200),
@@ -384,6 +405,48 @@ export class Gear {
             client: this.client(install),
         };
     }
+
+    /*
+     * Payment Gears
+     */
+
+    /**
+     * Open the payment session in your payment page's address (?session=...). Throws a
+     * PaymentError when it's changed, expired or for another Gear: answer with its status.
+     */
+    paymentSession(token) {
+        return verifyPaymentSession(token, {
+            secret: this.#secret,
+            gearId: this.id,
+        });
+    }
+    /**
+     * Check a verify or refund call from Vorjo and get its parsed body. Throws a WebhookError
+     * when it isn't signed by Vorjo for this Gear: answer with its status (401).
+     */
+    paymentCall({ body, headers }) {
+        return verifyPaymentCall({
+            body,
+            headers,
+            secret: this.#secret,
+            gearId: this.id,
+        });
+    }
+    /**
+     * Tell Vorjo how a payment went. Save the payment first: Vorjo calls your verifyUrl before it
+     * answers. See sendPaymentEvent for what you can send and what you get back.
+     *
+     * @example
+     * const answer = await gear.sendPaymentEvent(session, { reference: payment.id });
+     */
+    sendPaymentEvent(session, event) {
+        return sendPaymentEvent(session, event, {
+            gearId: this.id,
+            secret: this.#secret,
+            fetch: this.clientOptions.fetch,
+        });
+    }
+
     /**
      * The headers every admin page response needs. They make sure only the Admin Panel can show
      * your page.

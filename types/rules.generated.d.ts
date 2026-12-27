@@ -33,3 +33,9 @@ export declare const REST_AREAS: Record<string, string>;
 export declare const SESSION: { ttl: number; max: number };
 export declare const FRAME_SANDBOX: string;
 export declare const FRAME_MESSAGES: string[];
+/** how a payment dispute stands */
+export type DisputeStatus = "needs_response" | "under_review" | "won" | "lost" | "closed";
+/** why a payment was disputed */
+export type DisputeReason = "fraud" | "not_received" | "not_as_described" | "duplicate" | "refund_missing" | "subscription" | "unrecognized" | "wrong_amount" | "paid_other_way" | "other";
+/** payment Gears: how long a session lasts, how old a signed call may be (seconds), and what the review checks */
+export declare const PAYMENT: { sessionMinutes: number; window: number; testsNeeded: number; checks: Record<"https" | "signature" | "verify" | "refund" | "policies" | "company" | "tests", string>; zeroDecimal: string[]; disputeStatuses: DisputeStatus[]; disputeReasons: DisputeReason[] };

@@ -203,6 +203,30 @@ export const dataFor = (event, state) => {
                 status: "cancelled",
                 paymentStatus: "pending",
             });
+        case "order.disputed":
+            return {
+                ...order(),
+                dispute: {
+                    id: "1",
+                    provider: "gear",
+                    label: "Acme Pay",
+                    status: "needs_response",
+                    reason: "not_received",
+                    amount: 41,
+                    currency: "USD",
+                    fee: null,
+                    feeCurrency: null,
+                    respondBy: new Date(Date.now() + 7 * 86400e3).toISOString(),
+                    lost: 0,
+                    url: null,
+                    handledByProvider: false,
+                    blocksRefund: true,
+                    createdAt: new Date().toISOString(),
+                    closedAt: null,
+                },
+            };
+        case "settings.updated":
+            return { installId: "1", changed: [], values: {}, by: "Owner" };
         case "product.updated":
             return p;
         case "customer.created":

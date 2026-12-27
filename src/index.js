@@ -9,6 +9,16 @@ export {
     WebhookError,
     WEBHOOK_TOLERANCE,
 } from "./webhooks.js";
+export {
+    verifyPaymentSession,
+    signPaymentSession,
+    verifyPaymentCall,
+    sendPaymentEvent,
+    toMinorUnits,
+    fromMinorUnits,
+    PaymentError,
+    PAYMENT_SESSION_SECONDS,
+} from "./payments.js";
 export { verifyLink, signLink, LinkError, LINK_MAX_AGE } from "./links.js";
 export {
     verifySession,

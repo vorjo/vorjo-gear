@@ -1,6 +1,7 @@
 node_modules/
 package-lock.json
 *.tgz
+releases/
 # Generated from the Vorjo server; never edit or reformat by hand.
 src/rules.generated.js
 src/validate.generated.js

@@ -9,8 +9,21 @@ import type {
     Slot,
     FieldType,
     ScriptPages,
+    DisputeStatus,
+    DisputeReason,
 } from "./rules.generated.js";
-export type { Scope, ScopeAlias, ManifestEvent, Category, GearType, Slot, FieldType, ScriptPages };
+export type {
+    Scope,
+    ScopeAlias,
+    ManifestEvent,
+    Category,
+    GearType,
+    Slot,
+    FieldType,
+    ScriptPages,
+    DisputeStatus,
+    DisputeReason,
+};
 export * as rules from "./rules.generated.js";
 
 type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
@@ -26,7 +39,7 @@ export declare class GearError extends Error {
     status: number;
 }
 export type WebhookErrorCode =
-    "missing_header" | "bad_timestamp" | "bad_signature" | "too_old" | "bad_json";
+    "missing_header" | "bad_timestamp" | "bad_signature" | "too_old" | "bad_json" | "wrong_gear";
 export declare class WebhookError extends GearError {
     code: WebhookErrorCode;
 }
@@ -35,6 +48,9 @@ export declare class LinkError extends GearError {
 }
 export declare class SessionError extends GearError {
     code: "malformed" | "bad_signature" | "expired" | "wrong_app" | "not_installed" | string;
+}
+export declare class PaymentError extends GearError {
+    code: "malformed" | "bad_signature" | "expired" | "wrong_gear" | string;
 }
 export declare class VorjoError extends Error {
     status: number;
@@ -208,6 +224,25 @@ export interface Installed {
     accessToken?: string;
     oauth?: true;
 }
+/** A dispute (chargeback) on an order's payment, whoever took the payment. */
+export interface OrderDispute {
+    id: string;
+    provider: string;
+    label: string;
+    status: DisputeStatus | string;
+    reason: DisputeReason;
+    amount: number;
+    currency: string;
+    fee: number | null;
+    feeCurrency: string | null;
+    respondBy: string | null;
+    lost: number;
+    url: string | null;
+    handledByProvider: boolean;
+    blocksRefund: boolean;
+    createdAt: string;
+    closedAt: string | null;
+}
 export type InstallMode = "live" | "dev" | "review";
 export interface EventData {
     "order.created": Order;
@@ -215,6 +250,7 @@ export interface EventData {
     "order.fulfilled": Order & { fulfillment?: Fulfillment };
     "order.refunded": Order & { refund?: { amount: number; reason?: string } };
     "order.cancelled": Order;
+    "order.disputed": Order & { dispute?: OrderDispute };
     "product.updated": Product;
     "customer.created": Customer;
     "booking.created": Booking;
@@ -222,6 +258,14 @@ export interface EventData {
     "inventory.low": LowStock;
     "app.installed": Installed;
     "app.uninstalled": { installId: string };
+    "settings.updated": {
+        installId: string;
+        changed: string[];
+        values: Record<string, Json>;
+        by: string;
+    };
+    /** A button on your settings form. Answer it with gear.settingsAction(). */
+    "settings.action": { installId: string; action: string; requestedBy: string };
     ping: { review?: boolean };
 }
 export type EventName = keyof EventData;
@@ -598,6 +642,19 @@ export declare class Gear {
         id: string,
         handler: (params: Record<string, Json>, ctx: HandlerContext) => unknown,
     ): this;
+    /** Answers a button (an "action" field) on your settings form. The owner sees the message. */
+    settingsAction(
+        key: string,
+        handler: (
+            ctx: Omit<HandlerContext, "deliveryId" | "gear"> & { requestedBy: string },
+        ) => { message?: string } | void | Promise<{ message?: string } | void>,
+    ): this;
+    /** Payment Gears: opens ?session=... from your payment page, or throws a PaymentError. */
+    paymentSession(token: string | null | undefined): PaymentSession;
+    /** Payment Gears: checks a verify or refund call, or throws a WebhookError. */
+    paymentCall<T extends VerifyCall = RefundCall>(req: { body: RawBody; headers: HeadersLike }): T;
+    /** Payment Gears: tells Vorjo how a payment went, signed. */
+    sendPaymentEvent(session: PaymentSession, event: PaymentEvent): Promise<PaymentAnswer>;
     client(install: Install | null): VorjoClient | null;
     clientFor(shopIdOrSlug: string): Promise<VorjoClient | null>;
     webhook(req: { body: RawBody; headers: HeadersLike }): Promise<WebhookResult>;
@@ -629,10 +686,119 @@ export declare function createGear(options: GearOptions): Gear;
  */
 export declare function isPaying(install: Pick<Install, "mode"> | null | undefined): boolean;
 
-/**
- * OAuth (unlisted and public
+/*
+ * Payment Gears (public and unlisted ones are invite-only)
  */
-// Gears)
+
+/** What Vorjo asks your payment page to take. It comes from the signed ?session=... address. */
+export interface PaymentSession {
+    v: 1;
+    /** One payment per session: use it as your idempotency key. */
+    session: string;
+    gear: string;
+    shop: { id: string; slug: string; name: string };
+    order: number;
+    orderName: string;
+    /** A decimal string in the currency's units, like "99.00" (or "1500" for JPY). */
+    amount: string;
+    currency: string;
+    /** True: no real money may move. */
+    test: boolean;
+    returnUrl: string;
+    cancelUrl: string;
+    webhookUrl: string;
+    nonce: string;
+    iat: number;
+    exp: number;
+}
+/** What Vorjo sends to your verifyUrl. */
+export interface VerifyCall {
+    session: string;
+    order: number;
+    reference: string | null;
+}
+/** What Vorjo sends to your refundUrl. The same `refund` ID can come twice: refund once. */
+export interface RefundCall extends VerifyCall {
+    refund: string;
+    amount: string;
+    currency: string;
+    reason: string;
+}
+export interface PaymentDispute {
+    id: string;
+    status: DisputeStatus;
+    amount: string | number;
+    currency: string;
+    reason?: DisputeReason;
+    respondBy?: string;
+    fee?: string | number;
+    url?: string;
+}
+export interface PaymentEvent {
+    type?: "payment.succeeded" | "payment.failed" | "dispute.updated";
+    /** Your own payment ID. Vorjo sends it back on verify and refund. */
+    reference?: string;
+    /** Unique per event. Send the same ID again when you got no answer. */
+    id?: string;
+    reason?: string;
+    dispute?: PaymentDispute;
+    createdAt?: string;
+}
+export interface PaymentAnswer {
+    ok: boolean;
+    status: number;
+    /** The order is paid only when this is "paid" or "already paid". */
+    result:
+        | "paid"
+        | "already paid"
+        | "verify pending"
+        | "failed"
+        | "mismatch"
+        | "flagged"
+        | "duplicate"
+        | string;
+    error: string;
+    event: { id: string; type: string; session: string; [k: string]: unknown };
+}
+export declare const PAYMENT_SESSION_SECONDS: number;
+/** Opens the session from your payment page's address, or throws a PaymentError (status 400). */
+export declare function verifyPaymentSession(
+    token: string | null | undefined,
+    opts: { secret: string | string[]; gearId?: string; now?: number },
+): PaymentSession;
+/** Makes a session the way Vorjo does, for your own tests. */
+export declare function signPaymentSession(
+    secret: string,
+    session: Partial<PaymentSession>,
+): string;
+/** Checks a verify or refund call from Vorjo, or throws a WebhookError (status 401). */
+export declare function verifyPaymentCall<T extends VerifyCall = RefundCall>(opts: {
+    body: RawBody;
+    headers: HeadersLike;
+    secret: string | string[];
+    gearId?: string;
+    now?: number;
+}): T;
+/**
+ * Tells Vorjo how a payment went. Save the payment first: Vorjo calls your verifyUrl before it
+ * answers.
+ */
+export declare function sendPaymentEvent(
+    session: PaymentSession,
+    event: PaymentEvent,
+    opts: { gearId: string; secret: string; fetch?: typeof fetch; timeout?: number },
+): Promise<PaymentAnswer>;
+/** "99.00" and "USD" give 9900. Null when it isn't an exact amount in that currency. */
+export declare function toMinorUnits(
+    amount: string | number | null | undefined,
+    currency: string,
+): number | null;
+/** 9900 and "USD" give "99.00", the way Vorjo writes amounts. */
+export declare function fromMinorUnits(minor: number, currency: string): string;
+
+/*
+ * OAuth (unlisted and public Gears)
+ */
 export declare function createPkce(): { verifier: string; challenge: string; method: "S256" };
 export declare function createState(): string;
 export declare function authorizeUrl(o: {
@@ -690,10 +856,21 @@ export interface SettingField {
     key: string;
     label: string;
     type?: FieldType;
+    /** A line under the field. (`help` is the older name and still works.) */
+    description?: string;
     help?: string;
     placeholder?: string;
     required?: boolean;
     default?: Json;
+    /** Text fields: a fixed check, like "email" or "slug". */
+    format?: string;
+    /** connect and action fields: the address on your server. */
+    url?: string;
+    /** action fields: ask this before it runs. */
+    confirm?: string;
+    /** status fields: rows (the default) or a table. */
+    kind?: "rows" | "table";
+    columns?: { key: string; label?: string; pill?: boolean; align?: "start" | "end" }[];
     options?: (string | { value: string; label?: string })[];
     fields?: {
         key: string;
@@ -702,9 +879,19 @@ export interface SettingField {
         required?: boolean;
         max?: number;
     }[];
-    max?: number;
+    min?: number | string;
+    max?: number | string;
     addLabel?: string;
+    /** Show this field only when other fields have these values. */
+    show_if?: SettingCondition;
     showIf?: Record<string, Json>;
+}
+export interface SettingTab {
+    id: string;
+    label: string;
+    /** Use fields or sections, not both. */
+    fields?: SettingField[];
+    sections?: { title?: string; description?: string; fields: SettingField[] }[];
 }
 export interface Manifest {
     id: string;
@@ -735,7 +922,8 @@ export interface Manifest {
     scopes?: (Scope | ScopeAlias)[];
     scopeReasons?: Partial<Record<Scope | ScopeAlias, string>>;
     origins?: string[];
-    settings?: SettingField[];
+    /** A list of fields, or tabs with fields or sections. */
+    settings?: SettingField[] | { tabs: SettingTab[] };
     scripts?: (
         | { src: string; integrity?: string; placement?: "head" | "body"; pages?: ScriptPages }
         | { inline: string; placement?: "head" | "body"; pages?: ScriptPages }
@@ -755,6 +943,8 @@ export interface Manifest {
      */
     payment?: PaymentManifest;
 }
+/** When your settings have these values: { field: "mode", equals: "test" }, or short, { mode: "test" }. */
+export type SettingCondition = Record<string, Json> | { field: string; equals?: Json; in?: Json[] };
 /**
  * The "payment" part of a payment Gear's manifest. Payment Gears are invite-only:
  * https://vorjo.com/developers/payment-gears
@@ -762,6 +952,12 @@ export interface Manifest {
 export interface PaymentManifest {
     label: string;
     hint?: string;
+    /**
+     * The https:// address of a PNG, JPG or WebP picture, shown beside the label at checkout, or a list
+     * of up to 6 (like the cards and wallets you take), shown in that order. Vorjo keeps its own copies
+     * when you save the manifest.
+     */
+    logo?: string | string[];
     methods: string[];
     countries?: string[];
     currencies: string[];
@@ -769,6 +965,12 @@ export interface PaymentManifest {
     verifyUrl: string;
     refundUrl: string;
     partialRefunds?: boolean;
+    /**
+     * Which of your settings mean test mode, written like a field's `show_if`:
+     * { field: "mode", equals: "test" }. While it matches, only the site's preview offers your method.
+     * The setting must be a radio, select, toggle or checkbox. Its default counts until the owner saves.
+     */
+    testWhen?: SettingCondition;
 }
 export interface ManifestCheck {
     ok: boolean;

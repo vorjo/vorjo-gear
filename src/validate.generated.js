@@ -189,9 +189,29 @@ const flatten = (settings) => {
 const tabsOf = (settings) => (settings && Array.isArray(settings.tabs) ? settings.tabs.map(({ id, label }) => ({ id, label })) : []);
 /** is the field shown with these values (its show_if)? */
 const visible = (f, values = {}) => !f.showIf || Object.entries(f.showIf).every(([k, v]) => [].concat(v).includes(values[k]));
+/**
+ * a condition on the form's values for another part of the manifest (payment.testWhen in the server), written and kept
+ * like a field's show_if and checked with visible(). Stricter than show_if: each setting must have fixed choices, and each value be
+ * one of them, so a typing mistake can't make the condition never match. → { key: value | [values] }, or null with the problem said
+ */
+const validateWhen = (raw, fields, { err, path }) => {
+  const cond = condOf(raw), entries = Object.entries(cond || {});
+  if (!entries.length) { err(path, 'use { "field": "mode", "equals": "test" }, with one of your settings'); return null; }
+  if (entries.length > 3) { err(path, "can name at most 3 settings"); return null; }
+  if (typeof raw.field === "string") for (const k of Object.keys(raw)) if (!["field", "equals", "in"].includes(k)) err(path, `"${plain(k, 30)}" isn't part of a condition (use field with equals or in)`);
+  const out = {};
+  for (const [k, v] of entries) {
+    const f = (fields || []).find((x) => x.key === k), name = plain(k, 40); if (!f) { err(path, `"${name}" isn't one of your settings`); continue; }
+    const yesNo = f.type === "toggle" || f.type === "checkbox"; if (!yesNo && f.type !== "radio" && f.type !== "select") { err(path, `"${name}" must be a radio, select, toggle or checkbox setting`); continue; }
+    if (v === undefined || (Array.isArray(v) && !v.length)) { err(path, `say which value of "${name}" (equals or in)`); continue; }
+    const want = condValue(v), bad = [].concat(want).find((x) => (yesNo ? typeof x !== "boolean" : !(f.options || []).some((o) => o.value === x)));
+    if (bad !== undefined) err(path, yesNo ? `use true or false for "${name}"` : `"${bad}" isn't one of ${name}'s options (${(f.options || []).map((o) => o.value).join(", ")})`); else out[k] = want;
+  }
+  return Object.keys(out).length ? out : null;
+};
 const filled = (v) => (Array.isArray(v) ? v.length > 0 : v !== "" && v != null && v !== false);
 
-return { TYPES, NO_VALUE, FORMATS, formatOk, validateForm, flatten, tabsOf, visible };
+return { TYPES, NO_VALUE, FORMATS, formatOk, validateForm, flatten, tabsOf, visible, validateWhen };
 })();
 const SRI = /^(sha256|sha384|sha512)-[A-Za-z0-9+/]{43,86}={0,2}$/; // a script's integrity hash (Subresource Integrity)
 
@@ -441,7 +461,7 @@ const validate = (input, { id } = {}) => {
   // a payment Gear: the "payment" part. It never runs anything in the site's own pages: no scripts and no
   // HTML widgets, only framed ones from its own address
   if (pay) {
-    out.payment = AP.validatePayment(m.payment, { err, url });
+    out.payment = AP.validatePayment(m.payment, { err, url, fields: formFields });
     if (out.scripts.length) err("scripts", "payment Gears can't add scripts to the shop. Use a framed widget (type \"iframe\") to show something on its pages");
     if (out.widgets.some((w) => w.type === "html")) err("widgets", "payment Gears can't add html widgets to the shop. Use type \"iframe\"");
   }
@@ -494,7 +514,7 @@ const validate = (input, { id } = {}) => {
 
 const CC = /^[A-Z]{2}$/, CUR = /^[A-Z]{3}$/, METHOD = /^[a-z][a-z0-9_]{1,30}$/;
 
-const validatePayment = (p, { err, url }) => {
+const validatePayment = (p, { err, url, fields = [] }) => {
   if (!p || typeof p !== "object" || Array.isArray(p)) { err("payment", "is required for a payment Gear (label, methods, currencies, sessionUrl, verifyUrl, refundUrl)"); return null; }
   const text = (k, max, required) => { const v = TP.plain(p[k], 1000); if (!v && required) err(`payment.${k}`, "is required"); else if (v.length > max) err(`payment.${k}`, `is too long (at most ${max} characters)`); return v.slice(0, max); };
   const list = (k, re, what, max) => { const v = p[k] == null ? [] : p[k]; if (!Array.isArray(v)) { err(`payment.${k}`, "must be a list"); return []; } if (v.length > max) err(`payment.${k}`, `can have at most ${max} entries`);
@@ -506,10 +526,17 @@ const validatePayment = (p, { err, url }) => {
   if (!out.methods.length) err("payment.methods", "add at least one (like card)");
   if (!out.currencies.length) err("payment.currencies", "add the currencies it takes (like USD)");
   for (const k of ["sessionUrl", "verifyUrl", "refundUrl"]) if (!p[k]) err(`payment.${k}`, "is required");
+  // one logo or a list of up to 6; a list of one is the same as one, an empty list is none
+  const picture = (v, k) => { const x = typeof v === "string" ? v.trim() : ""; if (/^[a-f0-9]{64}\.webp$/.test(x)) return x; if (!x) { err(k, "must be the https:// address of a PNG, JPG or WebP picture"); return ""; } return url(k, x); };
+  if (Array.isArray(p.logo)) { if (p.logo.length > 6) err("payment.logo", "can have at most 6 pictures"); const all = p.logo.slice(0, 6).map((v, i) => picture(v, `payment.logo[${i}]`)).filter(Boolean); if (all.length) out.logo = all.length > 1 ? all : all[0]; }
+  else if (p.logo != null && p.logo !== "") { const one = picture(p.logo, "payment.logo"); if (one) out.logo = one; }
+  if (p.testWhen != null) { const when = Form.validateWhen(p.testWhen, fields, { err, path: "payment.testWhen" }); if (when) out.testWhen = when; }
   if (p.partialRefunds != null && typeof p.partialRefunds !== "boolean") err("payment.partialRefunds", "must be true or false");
-  for (const k of Object.keys(p)) if (!["label", "hint", "methods", "countries", "currencies", "sessionUrl", "verifyUrl", "refundUrl", "partialRefunds"].includes(k)) err(`payment.${k}`, "isn't a payment field");
+  for (const k of Object.keys(p)) if (!["label", "hint", "methods", "countries", "currencies", "sessionUrl", "verifyUrl", "refundUrl", "partialRefunds", "logo", "testWhen"].includes(k)) err(`payment.${k}`, "isn't a payment field");
   if (!out.hint) delete out.hint;
   return out;
 };
 
-export { validate, checkUrl, blockedIp, sanitizeHtml, plain, markdown, hasScope, scopeName, restAllowed, scopeFor, validatePayment };
+/** the settings form's fields as one list, whether they're written as a list or in tabs */
+const fieldsOf = (mf) => Form.flatten(mf?.settings);
+export { validate, checkUrl, blockedIp, sanitizeHtml, plain, markdown, hasScope, scopeName, restAllowed, scopeFor, validatePayment, fieldsOf };

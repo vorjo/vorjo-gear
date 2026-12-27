@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync, spawn } from "node:child_process";
-import { checkManifest } from "../src/index.js";
+import { checkManifest, rules } from "../src/index.js";
 import { createMockVorjo } from "../src/dev/mock-api.js";
 
 const SDK = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."),
@@ -25,7 +25,7 @@ const run = (args, cwd = TMP) =>
         env: { ...process.env, NODE_ENV: "test" },
         timeout: 60e3,
     });
-const STARTERS = ["minimal", "widget", "stock-sync", "admin-page"];
+const STARTERS = ["minimal", "widget", "stock-sync", "admin-page", "payment"];
 
 test("create: every starter from flags alone, with a vendored SDK; bad input is refused with a clear message", () => {
     for (const s of STARTERS) {
@@ -124,7 +124,16 @@ test("dev: each starter answers every signed event and page on the mock API", as
         const r = await new Promise((resolve) => {
             const c = spawn(
                 process.execPath,
-                [CLI, "dev", "--send", "all", "--exit", "--port", String(port++)],
+                [
+                    CLI,
+                    "dev",
+                    "--send",
+                    "all",
+                    "--exit",
+                    "--port",
+                    String(port++),
+                    ...(s === "payment" ? ["--pay-cmd", "node pay.js"] : []),
+                ],
                 {
                     cwd: dir,
                     env: { ...process.env, NODE_ENV: "test" },
@@ -146,6 +155,14 @@ test("dev: each starter answers every signed event and page on the mock API", as
         assert.match(r.out, /✓ ping/);
         assert.match(r.out, /✓ app\.installed/);
         assert.match(r.out, /✓ app\.uninstalled/);
+        if (s === "payment") {
+            assert.match(r.out, /✓ settings\.action/);
+            assert.match(r.out, /the owner sees: Add your merchant ID and secret key/);
+            assert.match(r.out, /✓ Payment test passed: \d+ checks/);
+            for (const label of Object.values(rules.PAYMENT.checks))
+                assert.match(r.out, new RegExp(`[✓•] ${label}`), "the review's own names");
+            assert.match(r.out, /Not checked here\n- real money/);
+        }
         assert.doesNotMatch(r.out, /vgt_dev_[A-Za-z0-9_-]{10}/, "the mock token is never printed");
     }
 });

@@ -79,6 +79,8 @@ export const createMockVorjo = async ({
         lowStock: 3,
     };
     const calls = [];
+    // What we return. createSimulator adds `payments` to it when the Gear takes payments.
+    const mock = { payments: null };
     const variants = () =>
         state.products.flatMap((p) =>
             p.variants.map((v) => ({
@@ -137,11 +139,12 @@ export const createMockVorjo = async ({
     };
     const server = http.createServer((req, res) => {
         let raw = "";
+        req.setEncoding("utf8");
         req.on("data", (d) => {
             raw += d;
             if (raw.length > 65536) req.destroy();
         });
-        req.on("end", () => {
+        req.on("end", async () => {
             const u = new URL(req.url, "http://x"),
                 parts = u.pathname.split("/").filter(Boolean),
                 M = req.method,
@@ -155,6 +158,25 @@ export const createMockVorjo = async ({
                 done(status);
                 send(res, status, obj, h);
             };
+            // ---- Payment Gears: your signed webhook, and the shop's pages a shopper comes back to.
+            const payments = mock.payments;
+            if (payments && M === "POST" && /^\/v1\/payments\/[^/]+\/webhook$/.test(u.pathname)) {
+                const r = await payments.webhook(parts[2], req.headers, raw);
+                return reply(r.code, r.body);
+            }
+            if (payments && M === "GET" && parts[0] === "checkout") {
+                const s =
+                    parts[1] === "return" ? await payments.comeBack(q.get("o"), q.get("t")) : null;
+                const text = !parts[1]
+                    ? "The shopper went back to the checkout without paying."
+                    : s?.status === "paid"
+                      ? `Order #${s.order} is paid.`
+                      : `Order ${s ? `#${s.order} ` : ""}isn't paid: coming back never marks an order paid.`;
+                res.writeHead(200, {
+                    "content-type": "text/plain; charset=utf-8",
+                });
+                return res.end(`Test store. ${text} You can close this page.\n`);
+            }
             const auth = /^Bearer\s+(\S+)$/i.exec(String(req.headers.authorization || ""))?.[1];
             let body = {};
             if (raw) {
@@ -647,7 +669,7 @@ export const createMockVorjo = async ({
         server.listen(port, host, r);
     });
     const url = `http://${host}:${server.address().port}`;
-    return {
+    Object.assign(mock, {
         url,
         apiBase: `${url}/v1/admin`,
         token,
@@ -660,5 +682,6 @@ export const createMockVorjo = async ({
                 server.closeAllConnections?.();
                 server.close(() => r());
             }),
-    };
+    });
+    return mock;
 };

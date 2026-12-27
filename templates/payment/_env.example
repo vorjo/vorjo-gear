@@ -1,0 +1,12 @@
+# Easiest: on your Gear's page in Vorjo (vorjo.com/app/developers), press Download .env and save that file as .env here.
+# Or copy this file to .env and fill it in. Never commit .env: it holds your client secret.
+# Your Gear's client ID (its name plus 8 random characters) and client secret (vgs_..., shown once; Rotate makes a new one):
+VORJO_CLIENT_ID=
+VORJO_CLIENT_SECRET=
+VORJO_API_BASE=
+# The same values under the names the Gear SDK reads
+VORJO_GEAR_ID=
+VORJO_SIGNING_SECRET=
+# Optional, a private Gear without OAuth: the token from Show token, next to your site under Installed on
+VORJO_TOKEN=
+PORT=3000

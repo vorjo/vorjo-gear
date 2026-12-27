@@ -4,7 +4,7 @@
 //   vorjo-gear create [folder]       Start a new Gear from a starter.
 //       --name "Stock Sync"            What to call it.
 //       --type private|unlisted|public Who can install it.
-//       --starter minimal|widget|stock-sync|admin-page
+//       --starter minimal|widget|stock-sync|admin-page|payment
 //       --yes                          Don't ask questions, use the suggestions.
 //       --install                      Run npm install afterwards.
 //
@@ -18,6 +18,9 @@
 //       --no-start                     Don't start it, it's already running.
 //       --send ping,install,order.paid Which events to send, or "all".
 //       --exit                         Quit after sending them (handy in tests).
+//       --send payment                 Payment Gears: run the whole payment test.
+//       --pay-cmd "node pay.js"        Finish each test payment with this command.
+//       --pay-wait 300                 How long to wait for each payment, in seconds.
 import fs from "node:fs";
 import path from "node:path";
 import net from "node:net";
@@ -34,6 +37,7 @@ const STARTERS = {
     widget: "A line under the price on product pages (a widget)",
     "stock-sync": "Keep a till or POS and the site's stock in sync",
     "admin-page": "A page inside the owner's Admin Panel",
+    payment: "A way to pay at checkout (public and unlisted ones are invite-only)",
 };
 const TYPES = {
     private: "only your own sites; no review",
@@ -330,6 +334,14 @@ const freePort = () =>
             s.close(() => r(p));
         });
     });
+/** What the owner reads after pressing a button on the settings form. */
+const ownerSees = (text) => {
+    try {
+        return JSON.parse(text).message || "Done.";
+    } catch {
+        return "Done.";
+    }
+};
 const line = (r) =>
     `${r.ok ? "✓" : "✗"} ${r.event.padEnd(16)} → ${new URL(r.url).pathname.padEnd(16)} ${r.status || "no answer"}${r.ok ? "" : `  ${dim(String(r.text).replace(/\s+/g, " ").slice(0, 160))}`}`;
 export const dev = async (args) => {
@@ -444,6 +456,81 @@ export const dev = async (args) => {
         }
         await new Promise((x) => setTimeout(x, 200));
     }
+    /*
+     * The payment test. A shopper has to finish each payment. With --pay-cmd your command does it
+     * (that's how tests and AI tools run this). Without it we print the address and wait for you.
+     */
+    const payStep = ({ url, session, again }) =>
+        new Promise((resolve) => {
+            const c = spawn(args.payCmd, {
+                shell: true,
+                detached: process.platform !== "win32",
+                stdio: ["ignore", "pipe", "pipe"],
+                env: {
+                    ...process.env,
+                    VORJO_PAY_URL: url,
+                    VORJO_PAY_SESSION: session.session,
+                    VORJO_PAY_AMOUNT: session.amount,
+                    VORJO_PAY_CURRENCY: session.currency,
+                    VORJO_PAY_AGAIN: again ? "1" : "",
+                },
+            });
+            let out = "";
+            c.stdout.on("data", (d) => (out += d));
+            c.stderr.on("data", (d) => (out += d));
+            const late = setTimeout(() => {
+                try {
+                    process.platform === "win32" ? c.kill() : process.kill(-c.pid, "SIGKILL");
+                } catch {}
+                resolve({
+                    ok: false,
+                    detail: "--pay-cmd took longer than 60 seconds",
+                });
+            }, 60e3);
+            c.on("exit", (code) => {
+                clearTimeout(late);
+                resolve({
+                    ok: code === 0,
+                    detail: `--pay-cmd ended with exit code ${code}. ${out.trim().slice(-200)}`,
+                });
+            });
+        });
+    const paymentTest = async () => {
+        const { runPaymentTest } = await import("../src/dev/payments.js");
+        const wait = Number(args.payWait) || 300;
+        let group = "";
+        say(bold("\nPayment test: this plays Vorjo's side. No real money moves."));
+        const t = await runPaymentTest({
+            payments: sim.payments,
+            manifest,
+            wait,
+            // After --pay-cmd, your webhook gets 10 more seconds to arrive (or less, if you say so).
+            grace: Math.min(10, wait),
+            pay: args.payCmd ? payStep : undefined,
+            onOpen: ({ url, session }) =>
+                say(
+                    `\n  Pay ${session.amount} ${session.currency} for order ${session.orderName}: open this address and finish the payment (waiting ${wait} seconds)\n  ${url}\n`,
+                ),
+            onResult: (r) => {
+                if (r.group !== group) say(`\n${bold((group = r.group))}`);
+                say(`${r.ok ? "✓" : "✗"} ${r.label}${r.ok ? "" : `\n    ${r.detail}`}`);
+            },
+        });
+        bad += t.failed;
+        const mark = { pass: "✓", fail: "✗", todo: "•" };
+        say(`\n${bold("The review's checks")}`);
+        for (const r of t.review)
+            say(`${mark[r.state]} ${r.label}${r.detail ? `: ${r.detail}` : ""}`);
+        if (t.review.some((r) => r.state === "todo"))
+            say(dim("  • is something to do before the review. It doesn't fail this test."));
+        say(`\n${bold("Not checked here")}`);
+        for (const x of t.notChecked) say(`- ${x}`);
+        say(
+            t.ok
+                ? `\n✓ Payment test passed: ${t.results.length} checks.`
+                : `\n✗ Payment test failed: ${t.failed} of ${t.results.length} checks.`,
+        );
+    };
     const report = (list) => {
         for (const x of list) {
             say(line(x));
@@ -483,17 +570,46 @@ export const dev = async (args) => {
         widget: () => page("widget", sim.widgetUrl()),
         setup: () => page("setup page", sim.setupUrl()),
         admin: () => page("admin page", sim.adminPageUrl(), true),
+        ...(sim.actions().length
+            ? {
+                  action: async () => {
+                      for (const k of sim.actions())
+                          for (const x of await sim.action(k)) {
+                              report([x]);
+                              if (x.ok) say(dim(`  the owner sees: ${ownerSees(x.text)}`));
+                          }
+                  },
+              }
+            : {}),
+        ...(sim.payments ? { payment: paymentTest } : {}),
     };
     for (const e of sim.events()) actions[e] = async () => report(await sim.send(e));
     const settle = () => new Promise((x) => setTimeout(x, 400));
     if (args.send) {
         const want =
             String(args.send) === "all" || args.send === true
-                ? ["ping", "install", ...sim.events(), "widget", "setup", "admin", "uninstall"]
+                ? [
+                      "ping",
+                      "install",
+                      ...sim.events(),
+                      "widget",
+                      "setup",
+                      "admin",
+                      ...(sim.actions().length ? ["action"] : []),
+                      // Without --pay-cmd a payment needs a person, so "all" leaves it out.
+                      ...(sim.payments && args.payCmd ? ["payment"] : []),
+                      "uninstall",
+                  ]
                 : String(args.send)
                       .split(",")
                       .map((s) => s.trim())
                       .filter(Boolean);
+        if (sim.payments && !want.includes("payment"))
+            say(
+                dim(
+                    'Payments aren\'t tested in this run. Add --send payment (and --pay-cmd "node pay.js" to run it without a browser).',
+                ),
+            );
         for (const w of want) {
             if (!actions[w]) {
                 say(
@@ -526,7 +642,7 @@ export const dev = async (args) => {
                 .map((e, i) => ` · ${i + 1} ${e}`)
                 .join(
                     "",
-                )}\n${bold("Open")}: w widget · s setup page · a admin page (prints a link for your browser) · q quit`,
+                )}\n${bold("Open")}: w widget · s setup page · a admin page (prints a link for your browser)${sim.payments ? " · m payment test" : ""}${sim.actions().length ? " · b settings buttons" : ""} · q quit`,
         );
     menu();
     const rl = readline.createInterface({
@@ -547,6 +663,8 @@ export const dev = async (args) => {
         else if (k === "w") say(sim.widgetUrl() || "This Gear has no widget frame.");
         else if (k === "s")
             say(sim.setupUrl() || "This Gear has no setup page (install.configUrl).");
+        else if (k === "m" && actions.payment) await actions.payment();
+        else if (k === "b" && actions.action) await actions.action();
         else if (k === "a") say(sim.adminPageUrl() || "This Gear has no admin pages.");
         else menu();
     });
@@ -559,10 +677,11 @@ const HELP = `vorjo-gear ${PKG.version}: create, check and test Gears for Vorjo 
 
   vorjo-gear create [folder]   create a new Gear from a starter
       --name "Stock Sync"  --type private|unlisted|public (default private)
-      --starter minimal|widget|stock-sync|admin-page (default minimal)  --yes (no questions)  --install (run npm install)
+      --starter minimal|widget|stock-sync|admin-page|payment (default minimal)  --yes (no questions)  --install (run npm install)
   vorjo-gear check [file]      check vorjo.gear.json with Vorjo's own rules  (--submit: also what a review needs, --json)
   vorjo-gear dev               run your Gear against a local test store and send it signed test events
       --port 3000  --cmd "node server.js"  --no-start  --send all|ping,install,order.paid,widget,admin,uninstall  --exit
+      --send payment (Payment Gears: the whole payment test)  --pay-cmd "node pay.js" (finishes each payment)  --pay-wait 300
 
 Docs: https://vorjo.com/developers/build-your-first-gear`;
 export const main = async (argv = process.argv.slice(2)) => {
@@ -571,7 +690,18 @@ export const main = async (argv = process.argv.slice(2)) => {
     const FLAGS = {
         create: ["name", "type", "starter", "template", "id", "yes", "install", "sdk"],
         check: ["submit", "json", "local"],
-        dev: ["port", "cmd", "start", "send", "exit", "manifest", "secret", "apiPort"],
+        dev: [
+            "port",
+            "cmd",
+            "start",
+            "send",
+            "exit",
+            "manifest",
+            "secret",
+            "apiPort",
+            "payCmd",
+            "payWait",
+        ],
     };
     const known = FLAGS[cmd === "new" || cmd === "init" ? "create" : cmd];
     if (known && (args.help || args.h)) return say(HELP);

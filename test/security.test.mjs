@@ -830,3 +830,52 @@ test("tokens are never logged, printed or put in errors", async () => {
     assert.ok(!all.includes(TA), `a token was printed:\n${all}`);
     assert.ok(!all.includes(SECRET));
 });
+
+test("gear: Send again for the install notice replaces the old token, and is answered 200 only once the new one is saved", async () => {
+    const events = [];
+    class SlowStore extends MemoryTokenStore {
+        fail = false;
+        async set(shopId, install) {
+            await new Promise((r) => setTimeout(r, 30));
+            if (this.fail) throw new Error("the database is down");
+            await super.set(shopId, install);
+            events.push(`saved ${install.token.slice(-3)}`);
+        }
+    }
+    const store = new SlowStore(),
+        used = [];
+    const gear = createGear({
+        id: "my-gear",
+        secret: SECRET,
+        store,
+        logger: null,
+    }).on("app.installed", (_, { install }) => used.push(install.token));
+    // Each notice has its own event ID; the install ID stays the same.
+    const installed = async (token) => {
+        const raw = body("app.installed", undefined, {
+            installId: "7",
+            scopes: ["read_orders"],
+            mode: "live",
+            accessToken: token,
+        });
+        const r = await gear.webhook({
+            body: raw,
+            headers: signWebhook(SECRET, raw),
+        });
+        events.push(`answered ${r.status}`);
+        return r.status;
+    };
+    const one = `vgt_${"1".repeat(40)}`,
+        two = `vgt_${"2".repeat(40)}`,
+        three = `vgt_${"3".repeat(40)}`;
+    assert.equal(await installed(one), 200);
+    assert.equal(await installed(two), 200);
+    assert.deepEqual(events, ["saved 111", "answered 200", "saved 222", "answered 200"]);
+    assert.equal((await store.get("s1")).token, two);
+    assert.deepEqual(used, [one, two], "handlers get the new token");
+    assert.equal((await store.list()).length, 1, "still one install");
+    // Not saved? Not a 2xx, so Vorjo keeps the token we do have working.
+    store.fail = true;
+    assert.equal(await installed(three), 500);
+    assert.equal((await store.get("s1")).token, two);
+});
