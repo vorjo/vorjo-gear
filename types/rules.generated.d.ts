@@ -15,6 +15,8 @@ export type Slot = "home" | "product" | "footer" | "checkout" | "product.price.a
 export type FieldType = "text" | "textarea" | "number" | "money" | "checkbox" | "toggle" | "radio" | "select" | "multiselect" | "secret" | "url" | "email" | "color" | "date" | "products" | "collections" | "list" | "heading" | "connect" | "action" | "status";
 /** which pages a site script runs on */
 export type ScriptPages = "all" | "thank-you";
+/** where an admin page may also sit in the Admin Panel's menu */
+export type MenuPlace = "orders" | "products" | "reviews" | "discounts" | "bookings" | "messages" | "contacts" | "invoices" | "blog" | "faq" | "policies" | "media" | "seo" | "analytics" | "reports" | "top";
 export declare const SCOPES: Record<Scope, string>;
 export declare const SCOPE_ROWS: Record<Scope, { area: string; level: string; label: string }>;
 export declare const APP_SCOPES: Scope[];
@@ -29,6 +31,7 @@ export declare const PRODUCT_PLACES: Slot[];
 export declare const SENSITIVE_PAGES: string[];
 export declare const FIELD_TYPES: FieldType[];
 export declare const SCRIPT_PAGES: ScriptPages[];
+export declare const MENU_PLACES: Record<MenuPlace, string>;
 export declare const REST_AREAS: Record<string, string>;
 export declare const SESSION: { ttl: number; max: number };
 export declare const FRAME_SANDBOX: string;

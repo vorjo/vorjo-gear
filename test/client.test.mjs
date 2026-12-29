@@ -105,6 +105,25 @@ test("routes: admin calls go to /v1/admin, REST calls to /v1/sites/<site>, with 
         "an apiBase from the install notice works as it is",
     );
 });
+test("downloads: a product's files and settings through the REST API", async () => {
+    seen.length = 0;
+    answer([201, { id: "3", name: "Guide.pdf" }], [200, {}], [200, {}], [200, { files: [] }]);
+    const p = client().rest.products;
+    const f = await p.addFile("12", { url: "https://files.example.com/a.pdf", name: "Guide.pdf" });
+    assert.equal(f.id, "3");
+    await p.setDigital("12", { enabled: true, downloadLimit: 3 });
+    await p.removeFile("12", "3");
+    await p.files("12");
+    assert.deepEqual(
+        seen.map((r) => `${r.method} ${r.url.replace(/^.*\/sites\/[^/]+\//, "")}`),
+        [
+            "POST products/12/files",
+            "PATCH products/12/digital",
+            "DELETE products/12/files/3",
+            "GET products/12/files",
+        ],
+    );
+});
 test("429: waits Retry-After and tries again, even for a POST (nothing was done)", async () => {
     seen.length = 0;
     answer(

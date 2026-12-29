@@ -295,6 +295,20 @@ export class VorjoClient {
                         body: p,
                         ...o,
                     }),
+                /** The product's downloads: { productId, digital, files, maxFileBytes, maxFiles }. */
+                files: (id) => R("GET", `products/${seg(id)}/files`),
+                /** Attach a file from its https address: { url, name }. Vorjo copies it. */
+                addFile: (id, f, o = {}) =>
+                    R("POST", `products/${seg(id)}/files`, {
+                        body: f,
+                        ...o,
+                    }),
+                removeFile: (id, fileId) => R("DELETE", `products/${seg(id)}/files/${seg(fileId)}`),
+                /** Make it a download, or change how: { enabled, downloadLimit, expiryDays }. */
+                setDigital: (id, d) =>
+                    R("PATCH", `products/${seg(id)}/digital`, {
+                        body: d,
+                    }),
             },
             bookings: {
                 ...lists("bookings"),

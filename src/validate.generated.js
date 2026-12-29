@@ -1,7 +1,7 @@
 // Generated from Vorjo's own manifest check (the server's code, copied as source), so the SDK gives the same answers and
 // messages as the Developer dashboard. Don't edit by hand: it's regenerated from the server.
 import net from "node:net";
-import { SCOPES, APP_SCOPES as APP_SCOPE_LIST, EVENTS, CATEGORIES, UNAVAILABLE, PRICE, TYPES, OPEN_TYPES, SLOTS, FIELD_TYPES, SCRIPT_PAGES, REST_AREAS } from "./rules.generated.js";
+import { SCOPES, APP_SCOPES as APP_SCOPE_LIST, EVENTS, CATEGORIES, UNAVAILABLE, PRICE, TYPES, OPEN_TYPES, SLOTS, FIELD_TYPES, SCRIPT_PAGES, MENU_PLACES, REST_AREAS } from "./rules.generated.js";
 import { env } from "./validate-env.js";
 // what only the server knows (its own host names, the throwaway email list, local testing) comes from validate-env.js
 const APP_SCOPES = new Set(APP_SCOPE_LIST), PAGES = SCRIPT_PAGES, BRAND = "Vorjo", allowLocal = () => env.local;
@@ -395,10 +395,13 @@ const validate = (input, { id } = {}) => {
   // settings: the form owners fill in: fields, tabs and sections, rules, show_if, connect / action / status
   out.settings = Form.validateForm(m.settings, { err, url, origins: out.origins });
   const formFields = Form.flatten(out.settings), keys = new Set(formFields.filter((f) => !Form.NO_VALUE.has(f.type)).map((f) => f.key)), secrets = new Set(formFields.filter((f) => f.type === "secret").map((f) => f.key));
+  // a misspelled or unsupported part of an entry is said, never dropped (like an unknown field of the manifest itself)
+  const only = (path, o, what, fields) => { for (const k of Object.keys(o)) if (!fields.includes(k)) err(`${path}.${plain(k, 40)}`, `isn't ${what} field (use ${fields.join(", ")})`); };
   const vars = (path, text) => { for (const [, k] of String(text).matchAll(PLACEHOLDER)) { if (BUILTIN_VARS.includes(k)) continue; if (secrets.has(k)) err(path, `{{${k}}} is a secret and can't be put on the page`); else if (!keys.has(k)) err(path, `{{${k}}} isn't one of your settings`); } };
   // site scripts
   out.scripts = arr("scripts", m.scripts, 5).map((s, i) => {
     const p = `scripts[${i}]`; if (!s || typeof s !== "object") { err(p, "must be an object"); return null; }
+    only(p, s, "a script", ["src", "inline", "integrity", "placement", "pages"]);
     const placement = s.placement === "body" ? "body" : "head", pages = PAGES.includes(s.pages) ? s.pages : "all";
     if (s.placement && !["head", "body"].includes(s.placement)) err(`${p}.placement`, 'use "head" or "body"');
     if (s.pages === "checkout") err(`${p}.pages`, 'scripts never run on checkout pages. Use "thank-you" to track purchases'); else if (s.pages && !PAGES.includes(s.pages)) err(`${p}.pages`, `use ${PAGES.join(", ")}`);
@@ -419,6 +422,7 @@ const validate = (input, { id } = {}) => {
   // widgets in the site's slots
   out.widgets = arr("widgets", m.widgets, 4).map((w, i) => {
     const p = `widgets[${i}]`; if (!w || typeof w !== "object") { err(p, "must be an object"); return null; }
+    only(p, w, "a widget", ["slot", "type", "url", "html", "height", "label"]);
     if (!Gears.SLOTS[w.slot]) { err(`${p}.slot`, `use ${Object.keys(Gears.SLOTS).join(", ")}`); return null; }
     const label = plain(w.label, 60);
     if (w.type === "iframe") { const u = url(`${p}.url`, w.url, { origins: out.origins }); return u ? { slot: w.slot, type: "iframe", url: u, height: Math.min(1200, Math.max(40, Math.round(Number(w.height) || 200))), ...(label ? { label } : {}) } : null; }
@@ -429,6 +433,7 @@ const validate = (input, { id } = {}) => {
   const seen = new Set();
   out.webhooks = arr("webhooks", m.webhooks, 20).map((h, i) => {
     const p = `webhooks[${i}]`; if (!h || typeof h !== "object") { err(p, "must be an object"); return null; }
+    only(p, h, "a webhook", ["event", "url"]);
     if (!(h.event in EVENTS)) { err(`${p}.event`, `use ${Object.keys(EVENTS).join(", ")}`); return null; }
     const need = EVENTS[h.event]; if (need && !hasScope(out.scopes, need)) err(`${p}.event`, `${h.event} needs the ${need} permission`);
     const u = url(`${p}.url`, h.url); if (!u) { if (!h.url) err(`${p}.url`, "is required"); return null; }
@@ -448,12 +453,16 @@ const validate = (input, { id } = {}) => {
   const pageIds = new Set();
   out.adminPages = arr("adminPages", m.adminPages, 5).map((pg, i) => {
     const p = `adminPages[${i}]`; if (!pg || typeof pg !== "object") { err(p, "must be an object"); return null; }
+    only(p, pg, "an admin page", ["id", "title", "url", "menu"]);
     const pid = String(pg.id || ""); if (!/^[a-z][a-z0-9-]{1,29}$/.test(pid) || pid === "settings") { err(`${p}.id`, "use 2-30 lowercase letters, numbers or dashes (not \"settings\")"); return null; }
     if (pageIds.has(pid)) { err(`${p}.id`, "is used twice"); return null; } pageIds.add(pid);
     const title = str(`${p}.title`, pg.title, 30, { required: true }), u = url(`${p}.url`, pg.url, { origins: out.origins });
     if (u && Apps.ownHost(new URL(u).hostname)) { err(`${p}.url`, `can't be on ${BRAND}'s own addresses`); return null; }
-    return u && title ? { id: pid, title, url: u } : null;
+    const menu = typeof pg.menu === "string" ? pg.menu : ""; // also in the Admin Panel's menu; without it, only on the Gear's own page
+    if (pg.menu != null && !Object.hasOwn(MENU_PLACES, menu)) err(`${p}.menu`, `use ${Object.keys(MENU_PLACES).join(", ")}`);
+    return u && title ? { id: pid, title, url: u, ...(Object.hasOwn(MENU_PLACES, menu) ? { menu } : {}) } : null;
   }).filter(Boolean);
+  if (out.adminPages.filter((pg) => pg.menu === "top").length > 1) err("adminPages", 'only one page can use "menu": "top"');
   if (!out.adminPages.length) delete out.adminPages;
   // the App URL (Create Gear): where the owner opens the Gear, and where an install hands over to start OAuth
   if (m.appUrl != null && m.appUrl !== "") { const u = url("appUrl", m.appUrl); if (u) out.appUrl = u; }

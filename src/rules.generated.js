@@ -13,6 +13,7 @@ export const PRODUCT_PLACES = ["product.price.after","product.stock.after","prod
 export const SENSITIVE_PAGES = ["checkout","cart","account","login","signup","reset"];
 export const FIELD_TYPES = ["text","textarea","number","money","checkbox","toggle","radio","select","multiselect","secret","url","email","color","date","products","collections","list","heading","connect","action","status"];
 export const SCRIPT_PAGES = ["all","thank-you"];
+export const MENU_PLACES = {"orders":"Orders","products":"Products","reviews":"Reviews","discounts":"Discounts","bookings":"Calendar (bookings)","messages":"The inbox","contacts":"Customers","invoices":"Invoices & quotes","blog":"Blog","faq":"FAQ","policies":"Policies","media":"Images","seo":"Google & search","analytics":"Analytics","reports":"Reports","top":"An item of its own, under From your Gears"};
 export const REST_AREAS = {"orders":"orders","products":"products","contacts":"customers","bookings":"bookings","inventory":"inventory","availability":"availability"};
 export const SESSION = {"ttl":300,"max":600};
 export const FRAME_SANDBOX = "allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-downloads";

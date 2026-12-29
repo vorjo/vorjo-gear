@@ -9,6 +9,7 @@ import type {
     Slot,
     FieldType,
     ScriptPages,
+    MenuPlace,
     DisputeStatus,
     DisputeReason,
 } from "./rules.generated.js";
@@ -21,6 +22,7 @@ export type {
     Slot,
     FieldType,
     ScriptPages,
+    MenuPlace,
     DisputeStatus,
     DisputeReason,
 };
@@ -170,6 +172,20 @@ export interface Product {
     createdAt: string;
     updatedAt: string;
     [k: string]: unknown;
+}
+export interface ProductFile {
+    id: string;
+    name: string;
+    size: number;
+    type: string;
+    createdAt: string;
+}
+export interface ProductFiles {
+    productId: string;
+    digital: { enabled: boolean; downloadLimit: number; expiryDays: number };
+    files: ProductFile[];
+    maxFileBytes: number;
+    maxFiles: number;
 }
 export interface Customer {
     email: string;
@@ -540,7 +556,20 @@ export declare class VorjoClient {
             key: { id: string; name: string; scopes: string[]; rateLimit: number };
         }>;
         orders: RestList<Order> & { fulfill(id: string, f?: object, o?: Write): Promise<Order> };
-        products: RestList<Product> & { create(p: object, o?: Write): Promise<Product> };
+        products: RestList<Product> & {
+            create(p: object, o?: Write): Promise<Product>;
+            files(id: string | number): Promise<ProductFiles>;
+            addFile(
+                id: string | number,
+                file: { url: string; name?: string },
+                o?: Write,
+            ): Promise<ProductFile>;
+            removeFile(id: string | number, fileId: string | number): Promise<unknown>;
+            setDigital(
+                id: string | number,
+                d: { enabled?: boolean; downloadLimit?: number; expiryDays?: number },
+            ): Promise<ProductFiles>;
+        };
         bookings: RestList<Booking> & {
             create(b: object, o?: Write): Promise<Booking>;
             cancel(id: string, opts?: { notify?: boolean }, o?: Write): Promise<Booking>;
@@ -935,7 +964,11 @@ export interface Manifest {
     webhooks?: { event: ManifestEvent; url: string }[];
     install?: { webhook?: string; configUrl?: string };
     oauth?: { redirectUrls: string[]; startUrl?: string };
-    adminPages?: { id: string; title: string; url: string }[];
+    /**
+     * Up to 5 pages in the owner's Admin Panel. `menu` puts a page in the panel's menu too: under one of its sections, or "top"
+     * for one item of its own (one page per Gear). The owner can take it out again.
+     */
+    adminPages?: { id: string; title: string; url: string; menu?: MenuPlace }[];
     /** Ask Vorjo actions and questions. See the Ask Vorjo guide in the docs. */
     ask?: unknown;
     /**
