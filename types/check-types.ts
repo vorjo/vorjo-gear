@@ -8,6 +8,7 @@ import {
     type WebhookEvent,
 } from "./index.js";
 import { runPaymentTest, type Simulator } from "./testing.js";
+import { connectEditorBox } from "./browser.js";
 const gear = createGear({
     id: "my-gear",
     secret: "vgs_x",
@@ -80,3 +81,22 @@ async function test(sim: Simulator) {
     return t.review.every((r) => r.state === "pass");
 }
 export { payment, test };
+
+// A box beside the product editor.
+defineGear({
+    id: "seo-helper",
+    name: "SEO Helper",
+    type: "private",
+    scopes: ["read_products"],
+    origins: ["https://gear.example.com"],
+    editorBoxes: [
+        { id: "seo", title: "SEO", url: "https://gear.example.com/box", place: "product" },
+    ],
+});
+export async function box(token: string) {
+    const { claims } = await gear.boxSession(token, { place: "product" });
+    const panel = connectEditorBox();
+    panel.onItem(({ item, can }) => [item.id, can.includes("seo.title")]);
+    const { status } = await panel.suggest("seo.title", "Stoneware mug, 12 oz");
+    return [claims.item, status === "applied"];
+}

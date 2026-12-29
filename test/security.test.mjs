@@ -879,3 +879,85 @@ test("gear: Send again for the install notice replaces the old token, and is ans
     assert.equal(await installed(three), 500);
     assert.equal((await store.get("s1")).token, two);
 });
+
+/*
+ * Boxes beside an editor
+ */
+const boxClaims = (over = {}) => ({
+    aud: "my-gear",
+    app: "my-gear",
+    project: "sa",
+    site: "shop-a",
+    install: "41",
+    box: "seo",
+    place: "product",
+    item: "903",
+    kind: "box",
+    ...over,
+});
+test("gear: a box's session opens only a box, for the place and item it names", async () => {
+    const gear = createGear({
+        id: "my-gear",
+        secret: SECRET,
+        store: new MemoryTokenStore(),
+        logger: null,
+        fetch: recorder,
+    });
+    await deliver(gear, install(A, TA, "41"));
+    const token = signSession(SECRET, boxClaims()).token;
+    const s = await gear.boxSession(token, { place: "product", item: "903" });
+    assert.equal(s.claims.item, "903");
+    assert.equal(await tokenOf(s.client), TA);
+    const refused = async (run, code) => assert.rejects(run, (e) => e.code === code);
+    await refused(gear.boxSession(token, { place: "order", item: "903" }), "wrong_place");
+    await refused(gear.boxSession(token, { place: "product", item: "904" }), "wrong_item");
+    await refused(gear.adminSession(token), "wrong_kind");
+    const page = signSession(SECRET, boxClaims({ kind: "page", page: "stock" })).token;
+    await refused(gear.boxSession(page), "wrong_kind");
+    const old = signSession(SECRET, boxClaims(), -10).token;
+    await refused(gear.boxSession(old), "expired");
+    const other = signSession(OTHER, boxClaims()).token;
+    await refused(gear.boxSession(other), "bad_signature");
+    // a product that isn't saved yet has no ID
+    const fresh = signSession(SECRET, boxClaims({ item: "" })).token;
+    assert.equal((await gear.boxSession(fresh, { item: "" })).claims.item, "");
+    await refused(gear.boxSession(fresh, { item: "903" }), "wrong_item");
+});
+test("browser: a box listens only to the Admin Panel, and a suggestion waits for the owner's answer", async () => {
+    const sent = [],
+        handlers = new Set(),
+        parent = { postMessage: (m, to) => sent.push([m, to]) };
+    globalThis.window = {
+        parent,
+        addEventListener: (_, f) => handlers.add(f),
+        removeEventListener: (_, f) => handlers.delete(f),
+    };
+    const say = (data, over = {}) => {
+        for (const f of handlers)
+            f({ origin: "https://portal.vorjo.com", source: parent, data, ...over });
+    };
+    try {
+        const { connectEditorBox } = await import("../src/browser.js"),
+            box = connectEditorBox(),
+            seen = [];
+        assert.deepEqual(sent.shift(), [{ type: "vorjo:ready" }, "https://portal.vorjo.com"]);
+        box.onItem((x) => seen.push(x.item.id));
+        const item = { type: "vorjo:item", place: "product", item: { id: "903" } };
+        say(item, { origin: "https://evil.example.com" });
+        say(item, { source: {} });
+        assert.deepEqual(seen, []);
+        say(item);
+        assert.deepEqual(seen, ["903"]);
+        const answer = box.suggest("title", "Better");
+        const [m, to] = sent.shift();
+        assert.equal(to, "https://portal.vorjo.com");
+        assert.equal(m.field, "title");
+        say({ type: "vorjo:suggest", id: m.id, status: "shown" });
+        say({ type: "vorjo:suggest", id: m.id, status: "applied" });
+        assert.deepEqual(await answer, { status: "applied" });
+        box.close();
+        assert.equal(handlers.size, 0);
+    } finally {
+        delete globalThis.window;
+    }
+});

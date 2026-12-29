@@ -6,7 +6,7 @@ export { createMockVorjo } from "./mock-api.js";
 export { createSimulator, localize, localizeManifest } from "./simulator.js";
 export { createPaymentSimulator, runPaymentTest, NOT_CHECKED } from "./payments.js";
 export { signPaymentSession } from "../payments.js";
-export { SHOP, products, order, booking, dataFor } from "./samples.js";
+export { SHOP, products, order, booking, dataFor, boxItem } from "./samples.js";
 export { signWebhook } from "../webhooks.js";
 export { signLink } from "../links.js";
 export { signSession } from "../session.js";

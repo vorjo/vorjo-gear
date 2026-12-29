@@ -10,6 +10,10 @@ import type {
     Booking,
     EventName,
 } from "./index.js";
+import type { EditorPlace } from "./rules.generated.js";
+import type { BoxContext } from "./browser.js";
+/** What a box gets from the editor around it. customer: the owner shared customer details. */
+export declare function boxItem(place: EditorPlace, opts?: { customer?: boolean }): BoxContext;
 export { signWebhook, signLink, signSession, signPaymentSession } from "./index.js";
 export interface MockVorjo {
     url: string;
@@ -62,6 +66,7 @@ export interface Simulator {
     widgetUrl(slot?: string, opts?: { product?: string }): string | null;
     setupUrl(): string | null;
     adminPageUrl(pageId?: string): string | null;
+    editorBoxUrl(boxId?: string, opts?: { item?: string }): string | null;
     settings(): Record<string, unknown>;
 }
 export declare function createSimulator(opts: {

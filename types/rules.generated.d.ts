@@ -17,6 +17,10 @@ export type FieldType = "text" | "textarea" | "number" | "money" | "checkbox" | 
 export type ScriptPages = "all" | "thank-you";
 /** where an admin page may also sit in the Admin Panel's menu */
 export type MenuPlace = "orders" | "products" | "reviews" | "discounts" | "bookings" | "messages" | "contacts" | "invoices" | "blog" | "faq" | "policies" | "media" | "seo" | "analytics" | "reports" | "top";
+/** an editor a box can sit beside */
+export type EditorPlace = "product" | "post" | "order" | "customer";
+/** the fields a box can suggest a value for */
+export type BoxField = "title" | "description" | "type" | "vendor" | "tags" | "seo.title" | "seo.description" | "excerpt" | "body" | "note" | "notes";
 export declare const SCOPES: Record<Scope, string>;
 export declare const SCOPE_ROWS: Record<Scope, { area: string; level: string; label: string }>;
 export declare const APP_SCOPES: Scope[];
@@ -32,6 +36,12 @@ export declare const SENSITIVE_PAGES: string[];
 export declare const FIELD_TYPES: FieldType[];
 export declare const SCRIPT_PAGES: ScriptPages[];
 export declare const MENU_PLACES: Record<MenuPlace, string>;
+export declare const EDITOR_PLACES: Record<EditorPlace, Scope>;
+export declare const MAX_BOXES: number;
+export declare const BOX_FIELDS: Record<EditorPlace, Partial<Record<BoxField, { kind: "line" | "text" | "markdown" | "tags"; max: number; each?: number }>>>;
+export declare const BOX_LEFT_OUT: Record<EditorPlace, string[]>;
+/** a box's tallest height in pixels, its suggestions a minute, and how many can wait for an answer */
+export declare const BOX_LIMITS: { height: number; suggestPerMinute: number; open: number };
 export declare const REST_AREAS: Record<string, string>;
 export declare const SESSION: { ttl: number; max: number };
 export declare const FRAME_SANDBOX: string;

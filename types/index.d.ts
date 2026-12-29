@@ -10,6 +10,8 @@ import type {
     FieldType,
     ScriptPages,
     MenuPlace,
+    EditorPlace,
+    BoxField,
     DisputeStatus,
     DisputeReason,
 } from "./rules.generated.js";
@@ -23,6 +25,8 @@ export type {
     FieldType,
     ScriptPages,
     MenuPlace,
+    EditorPlace,
+    BoxField,
     DisputeStatus,
     DisputeReason,
 };
@@ -360,7 +364,14 @@ export interface SessionClaims {
     project: string;
     site: string;
     install: string;
+    /** The admin page's ID. */
     page: string;
+    /** What the token opens: an admin page, a box beside an editor, or a Connect button. */
+    kind?: "page" | "box" | "connect";
+    /** A box: its ID, the editor it sits beside and the item there ("" when it isn't saved yet). */
+    box?: string;
+    place?: EditorPlace;
+    item?: string;
     owner: boolean;
     iat: number;
     exp: number;
@@ -368,7 +379,14 @@ export interface SessionClaims {
 }
 export declare function verifySession(
     token: string,
-    opts: { secret: string | string[]; gearId: string; now?: number },
+    opts: {
+        secret: string | string[];
+        gearId: string;
+        kind?: "page" | "box" | "connect";
+        place?: EditorPlace;
+        item?: string;
+        now?: number;
+    },
 ): SessionClaims;
 export declare function signSession(
     secret: string,
@@ -694,6 +712,16 @@ export declare class Gear {
         install: Install;
         client: VorjoClient;
     }>;
+    /** Checks a box's ?session=..., for the place and item you expect. */
+    boxSession(
+        token: string,
+        expect?: { place?: EditorPlace; item?: string },
+    ): Promise<{
+        claims: SessionClaims;
+        shop: { id: string; slug: string };
+        install: Install;
+        client: VorjoClient;
+    }>;
     widget(url: string | URL | URLSearchParams): Promise<{
         params: LinkParams;
         shop: { id: string; slug: string };
@@ -873,7 +901,9 @@ export declare function revokeToken(o: {
 export declare function verifySessionRemote(o: {
     session: string;
     secret: string;
-    expectKind?: "page" | "connect";
+    expectKind?: "page" | "connect" | "box";
+    expectPlace?: EditorPlace;
+    expectItem?: string;
     apiBase?: string;
     fetch?: typeof fetch;
 }): Promise<{ valid: boolean; claims?: SessionClaims; error?: string }>;
@@ -969,6 +999,11 @@ export interface Manifest {
      * for one item of its own (one page per Gear). The owner can take it out again.
      */
     adminPages?: { id: string; title: string; url: string; menu?: MenuPlace }[];
+    /**
+     * Up to 4 boxes beside the product, post, order and customer editors (one per place). Each needs that place's read
+     * permission. The owner can hide them.
+     */
+    editorBoxes?: { id: string; title: string; url: string; place: EditorPlace }[];
     /** Ask Vorjo actions and questions. See the Ask Vorjo guide in the docs. */
     ask?: unknown;
     /**

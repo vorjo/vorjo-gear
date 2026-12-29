@@ -11,7 +11,7 @@ import { signSession } from "../session.js";
 import { checkManifest } from "../manifest.js";
 import { fieldsOf } from "../validate.generated.js";
 import { createPaymentSimulator } from "./payments.js";
-import { SHOP, dataFor } from "./samples.js";
+import { SHOP, boxItem, dataFor } from "./samples.js";
 
 /**
  * Take an address and point it at your local server. The path and query stay, and only the domain
@@ -309,8 +309,31 @@ export const createSimulator = ({ manifest, local, secret, api, fetch: f = globa
                 install: installId,
                 page: pg.id,
                 owner: true,
+                kind: "page",
             });
             return `${pg.url}${pg.url.includes("?") ? "&" : "?"}${new URLSearchParams({
+                session: token,
+                site: shop.slug,
+            })}`;
+        },
+        /** A box's address with a fresh session, the way an editor would open it. */
+        editorBoxUrl: (boxId, { item } = {}) => {
+            const box = (mf.editorBoxes || []).find((b) => !boxId || b.id === boxId);
+            if (!box) return null;
+            const { token } = signSession(secret, {
+                aud: id,
+                sub: "dev-owner",
+                app: id,
+                project: shop.id,
+                site: shop.slug,
+                install: installId,
+                box: box.id,
+                place: box.place,
+                item: String(item ?? boxItem(box.place, { customer: true }).item.id),
+                owner: true,
+                kind: "box",
+            });
+            return `${box.url}${box.url.includes("?") ? "&" : "?"}${new URLSearchParams({
                 session: token,
                 site: shop.slug,
             })}`;

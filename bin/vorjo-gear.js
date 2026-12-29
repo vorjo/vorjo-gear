@@ -570,6 +570,10 @@ export const dev = async (args) => {
         widget: () => page("widget", sim.widgetUrl()),
         setup: () => page("setup page", sim.setupUrl()),
         admin: () => page("admin page", sim.adminPageUrl(), true),
+        box: async () => {
+            for (const b of sim.manifest.editorBoxes || [])
+                await page(`${b.place} box`, sim.editorBoxUrl(b.id), true);
+        },
         ...(sim.actions().length
             ? {
                   action: async () => {
@@ -595,6 +599,7 @@ export const dev = async (args) => {
                       "widget",
                       "setup",
                       "admin",
+                      "box",
                       ...(sim.actions().length ? ["action"] : []),
                       // Without --pay-cmd a payment needs a person, so "all" leaves it out.
                       ...(sim.payments && args.payCmd ? ["payment"] : []),
@@ -642,7 +647,7 @@ export const dev = async (args) => {
                 .map((e, i) => ` · ${i + 1} ${e}`)
                 .join(
                     "",
-                )}\n${bold("Open")}: w widget · s setup page · a admin page (prints a link for your browser)${sim.payments ? " · m payment test" : ""}${sim.actions().length ? " · b settings buttons" : ""} · q quit`,
+                )}\n${bold("Open")}: w widget · s setup page · a admin page · x editor box (prints a link for your browser)${sim.payments ? " · m payment test" : ""}${sim.actions().length ? " · b settings buttons" : ""} · q quit`,
         );
     menu();
     const rl = readline.createInterface({
@@ -666,6 +671,7 @@ export const dev = async (args) => {
         else if (k === "m" && actions.payment) await actions.payment();
         else if (k === "b" && actions.action) await actions.action();
         else if (k === "a") say(sim.adminPageUrl() || "This Gear has no admin pages.");
+        else if (k === "x") say(sim.editorBoxUrl() || "This Gear has no box beside an editor.");
         else menu();
     });
 };
@@ -680,7 +686,7 @@ const HELP = `vorjo-gear ${PKG.version}: create, check and test Gears for Vorjo 
       --starter minimal|widget|stock-sync|admin-page|payment (default minimal)  --yes (no questions)  --install (run npm install)
   vorjo-gear check [file]      check vorjo.gear.json with Vorjo's own rules  (--submit: also what a review needs, --json)
   vorjo-gear dev               run your Gear against a local test store and send it signed test events
-      --port 3000  --cmd "node server.js"  --no-start  --send all|ping,install,order.paid,widget,admin,uninstall  --exit
+      --port 3000  --cmd "node server.js"  --no-start  --send all|ping,install,order.paid,widget,admin,box,uninstall  --exit
       --send payment (Payment Gears: the whole payment test)  --pay-cmd "node pay.js" (finishes each payment)  --pay-wait 300
 
 Docs: https://vorjo.com/developers/build-your-first-gear`;

@@ -1,7 +1,7 @@
 // Generated from Vorjo's own manifest check (the server's code, copied as source), so the SDK gives the same answers and
 // messages as the Developer dashboard. Don't edit by hand: it's regenerated from the server.
 import net from "node:net";
-import { SCOPES, APP_SCOPES as APP_SCOPE_LIST, EVENTS, CATEGORIES, UNAVAILABLE, PRICE, TYPES, OPEN_TYPES, SLOTS, FIELD_TYPES, SCRIPT_PAGES, MENU_PLACES, REST_AREAS } from "./rules.generated.js";
+import { SCOPES, APP_SCOPES as APP_SCOPE_LIST, EVENTS, CATEGORIES, UNAVAILABLE, PRICE, TYPES, OPEN_TYPES, SLOTS, FIELD_TYPES, SCRIPT_PAGES, MENU_PLACES, EDITOR_PLACES, MAX_BOXES, REST_AREAS } from "./rules.generated.js";
 import { env } from "./validate-env.js";
 // what only the server knows (its own host names, the throwaway email list, local testing) comes from validate-env.js
 const APP_SCOPES = new Set(APP_SCOPE_LIST), PAGES = SCRIPT_PAGES, BRAND = "Vorjo", allowLocal = () => env.local;
@@ -464,6 +464,22 @@ const validate = (input, { id } = {}) => {
   }).filter(Boolean);
   if (out.adminPages.filter((pg) => pg.menu === "top").length > 1) err("adminPages", 'only one page can use "menu": "top"');
   if (!out.adminPages.length) delete out.adminPages;
+  // boxes beside the product, blog post, order and customer editors: a small frame from the Gear, which can suggest text but change nothing
+  const boxIds = new Set(), boxPlaces = new Set();
+  out.editorBoxes = arr("editorBoxes", m.editorBoxes, MAX_BOXES).map((bx, i) => {
+    const p = `editorBoxes[${i}]`; if (!bx || typeof bx !== "object" || Array.isArray(bx)) { err(p, "must be an object"); return null; }
+    only(p, bx, "an editor box", ["id", "title", "url", "place"]);
+    const bid = String(bx.id || ""); if (!/^[a-z][a-z0-9-]{1,29}$/.test(bid)) { err(`${p}.id`, "use 2-30 lowercase letters, numbers or dashes"); return null; }
+    if (boxIds.has(bid)) { err(`${p}.id`, "is used twice"); return null; } boxIds.add(bid);
+    const title = str(`${p}.title`, bx.title, 30, { required: true }), u = url(`${p}.url`, bx.url, { origins: out.origins }), place = typeof bx.place === "string" ? bx.place : "";
+    if (!bx.url) err(`${p}.url`, "is required: the address of the box, on one of your origins");
+    if (u && Apps.ownHost(new URL(u).hostname)) { err(`${p}.url`, `can't be on ${BRAND}'s own addresses`); return null; }
+    if (!Object.hasOwn(EDITOR_PLACES, place)) { err(`${p}.place`, `use ${Object.keys(EDITOR_PLACES).join(", ")}`); return null; }
+    if (boxPlaces.has(place)) { err(`${p}.place`, `there's already a box beside the ${place} editor (one per place)`); return null; } boxPlaces.add(place);
+    if (!hasScope(out.scopes, EDITOR_PLACES[place])) err(`${p}.place`, `needs the ${EDITOR_PLACES[place]} permission in scopes`);
+    return u && title ? { id: bid, title, url: u, place } : null;
+  }).filter(Boolean);
+  if (!out.editorBoxes.length) delete out.editorBoxes;
   // the App URL (Create Gear): where the owner opens the Gear, and where an install hands over to start OAuth
   if (m.appUrl != null && m.appUrl !== "") { const u = url("appUrl", m.appUrl); if (u) out.appUrl = u; }
   if (out.scopes.length && !out.install.webhook && !priv && !out.oauth) err("install.webhook", "is required when the Gear asks for permissions (its access token is sent there), unless it uses oauth");
@@ -517,7 +533,7 @@ const validate = (input, { id } = {}) => {
     out.ask = { actions: arr("ask.actions", a.actions, 5).map((x, i) => entry("actions", x, i)).filter(Boolean), tools: arr("ask.tools", a.tools, 5).map((x, i) => entry("tools", x, i)).filter(Boolean) };
     if (!out.ask.actions.length && !out.ask.tools.length) delete out.ask;
   }
-  for (const k of Object.keys(m)) if (!["id", "type", "name", "tagline", "description", "icon", "thumbnail", "category", "developer", "pricing", "scopes", "origins", "settings", "scripts", "widgets", "webhooks", "install", "oauth", "adminPages", "scopeReasons", "payment", "ask", "appUrl"].includes(k)) err(k, "isn't a manifest field");
+  for (const k of Object.keys(m)) if (!["id", "type", "name", "tagline", "description", "icon", "thumbnail", "category", "developer", "pricing", "scopes", "origins", "settings", "scripts", "widgets", "webhooks", "install", "oauth", "adminPages", "editorBoxes", "scopeReasons", "payment", "ask", "appUrl"].includes(k)) err(k, "isn't a manifest field");
   return { manifest: out, errors, missing };
 };
 

@@ -13,6 +13,12 @@
 //   // A fresh session token arrives every 4 minutes, or when you call refreshSession():
 //   panel.onSession((session) => { ... });
 //
+//   // Inside a box beside an editor (product, blog post, order or customer):
+//   const box = connectEditorBox();
+//   box.autoResize();
+//   box.onItem(({ item }) => { ... }); // what the owner has open, unsaved text included
+//   const answer = await box.suggest("title", "A better title"); // the owner applies it, or not
+//
 //   // Inside a widget on the site's pages:
 //   const widget = connectWidget();
 //   widget.autoResize();
@@ -126,6 +132,99 @@ export const connectAdminPage = ({ portal = PORTAL_ORIGIN } = {}) => {
         close: () => {
             if (typeof window !== "undefined") window.removeEventListener("message", onMessage);
             listeners.clear();
+        },
+    };
+};
+
+/**
+ * Connect your box to the editor around it. You get the item the owner has open and can suggest
+ * a value for some of its fields. Vorjo shows the suggestion and the owner decides: a box can't
+ * change or save anything itself.
+ * For safety, we only send messages to the Admin Panel's address and only read messages from it.
+ */
+export const connectEditorBox = ({ portal = PORTAL_ORIGIN } = {}) => {
+    const itemListeners = new Set(),
+        sessionListeners = new Set(),
+        waiting = new Map();
+    let last = null,
+        n = 0;
+    const onMessage = (e) => {
+        if (e.origin !== portal || e.source !== window.parent) return;
+        const m = e.data;
+        if (m?.type === "vorjo:hello") {
+            // The Admin Panel asks if we're here, for example after this page was reloaded.
+            post({ type: "vorjo:ready" }, portal);
+        } else if (m?.type === "vorjo:item") {
+            last = {
+                place: m.place,
+                item: m.item,
+                leftOut: m.leftOut || [],
+                can: m.can || [],
+                look: m.look,
+            };
+            for (const f of itemListeners) f(last);
+        } else if (m?.type === "vorjo:session") {
+            for (const f of sessionListeners) f(m.session, m.expiresAt);
+        } else if (m?.type === "vorjo:suggest" && waiting.has(m.id)) {
+            // "shown" means the owner sees it now. The final answer comes when they decide.
+            if (m.status === "shown") return;
+            waiting.get(m.id)({
+                status: m.status,
+                ...(m.reason ? { reason: m.reason } : {}),
+            });
+            waiting.delete(m.id);
+        }
+    };
+    if (typeof window !== "undefined") window.addEventListener("message", onMessage);
+    post({ type: "vorjo:ready" }, portal);
+    return {
+        /** Set the box's height in pixels, up to 420. A taller page scrolls inside the box. */
+        resize: (height) => post({ type: "vorjo:resize", height: Math.round(height) }, portal),
+        /** Keep the box as tall as your page. Returns a function that stops doing that. */
+        autoResize: () =>
+            watchHeight((h) =>
+                post({ type: "vorjo:resize", height: Math.max(40, Math.min(420, h)) }, portal),
+            ),
+        /**
+         * Run your function with { place, item, leftOut, can, look } now and each time the owner
+         * changes something. leftOut names the customer details the owner didn't share, and can
+         * lists the fields you may suggest. Returns a function that stops listening.
+         */
+        onItem: (f) => {
+            itemListeners.add(f);
+            if (last) f(last);
+            return () => itemListeners.delete(f);
+        },
+        /**
+         * Suggest a value for a field in the editor, like "title" or "seo.description". Resolves
+         * when the owner answers: { status: "applied" | "dismissed" | "replaced" | "refused",
+         * reason }. Plain text or Markdown only: a value with HTML is refused.
+         */
+        suggest: (field, value) =>
+            new Promise((resolve) => {
+                const id = `s${++n}`;
+                waiting.set(id, resolve);
+                post({ type: "vorjo:suggest", id, field: String(field), value }, portal);
+            }),
+        /** Nothing to show for this item: the box says so in one quiet line. */
+        empty: () => post({ type: "vorjo:empty" }, portal),
+        /** Ask for a fresh session token right now. One arrives every 4 minutes by itself. */
+        refreshSession: () => post({ type: "vorjo:session" }, portal),
+        /** Run your function each time a fresh token arrives, with (session, expiresAt). */
+        onSession: (f) => {
+            sessionListeners.add(f);
+            return () => sessionListeners.delete(f);
+        },
+        /** The session token from this page's address (?session=...). */
+        initialSession: () =>
+            typeof location !== "undefined"
+                ? new URLSearchParams(location.search).get("session")
+                : null,
+        close: () => {
+            if (typeof window !== "undefined") window.removeEventListener("message", onMessage);
+            itemListeners.clear();
+            sessionListeners.clear();
+            waiting.clear();
         },
     };
 };

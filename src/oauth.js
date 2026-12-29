@@ -199,6 +199,8 @@ export const verifySessionRemote = async ({
     session,
     secret,
     expectKind = "page",
+    expectPlace,
+    expectItem,
     apiBase = API_BASE,
     fetch: f = globalThis.fetch,
 }) => {
@@ -211,6 +213,8 @@ export const verifySessionRemote = async ({
         body: new URLSearchParams({
             token: session,
             expect_kind: expectKind,
+            ...(expectPlace === undefined ? {} : { expect_place: String(expectPlace) }),
+            ...(expectItem === undefined ? {} : { expect_item: String(expectItem) }),
         }).toString(),
     });
     const j = await res.json().catch(() => ({}));

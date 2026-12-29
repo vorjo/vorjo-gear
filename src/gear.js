@@ -351,9 +351,25 @@ export class Gear {
      * nothing.
      */
     async adminSession(token) {
+        return this.#session(token, { kind: "page" });
+    }
+    /**
+     * Check the session that the Admin Panel adds to a box's address (?session=...). It names the
+     * place and the item, so pass the ones a request is about and a token for another item is
+     * refused:
+     *
+     *   const { claims, client } = await gear.boxSession(token, { place: "product", item: id });
+     *
+     * claims.item is empty for a product or post that isn't saved yet.
+     */
+    async boxSession(token, { place, item } = {}) {
+        return this.#session(token, { kind: "box", place, item });
+    }
+    async #session(token, expect) {
         const claims = verifySession(token, {
             secret: this.#secret,
             gearId: this.id,
+            ...expect,
         });
         const install = await this.store.get(claims.project);
         if (

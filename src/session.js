@@ -55,14 +55,21 @@ export const signSession = (secret, claims, ttl = SESSION.ttl, { issuer = PORTAL
  * which page and which person.
  *
  * If the token is bad this throws a SessionError, with a code of malformed, bad_signature,
- * expired or wrong_app. When that happens, show nothing.
+ * expired, wrong_app, wrong_kind, wrong_place or wrong_item. When that happens, show nothing.
  *
  * @param {string} token The value of ?session= from the page's address.
  * @param {object} options
  * @param {string|string[]} options.secret Your signing secret.
  * @param {string} options.gearId Your Gear's ID. A token made for a different Gear is refused.
+ * @param {string} [options.kind] "page" for an admin page or "box" for a box beside an editor.
+ * @param {string} [options.place] A box: the editor you expect ("product", "post", "order" or
+ *   "customer").
+ * @param {string} [options.item] A box: the ID of the item you expect.
  */
-export const verifySession = (token, { secret, gearId, now = nowSeconds() } = {}) => {
+export const verifySession = (
+    token,
+    { secret, gearId, kind, place, item, now = nowSeconds() } = {},
+) => {
     if (!gearId)
         throw new TypeError(
             "Give your Gear's ID (gearId), so a session made for another Gear is refused.",
@@ -91,6 +98,14 @@ export const verifySession = (token, { secret, gearId, now = nowSeconds() } = {}
         throw new SessionError("malformed", "This session token's times aren't possible.");
     if (c.aud !== gearId)
         throw new SessionError("wrong_app", "This session was made for another Gear.");
+    // A token for a box doesn't open an admin page, and the other way round. Tokens made before
+    // boxes existed don't say what they're for: those are admin pages.
+    if (kind && (c.kind || "page") !== kind)
+        throw new SessionError("wrong_kind", `This session isn't for a ${kind}.`);
+    if (place !== undefined && c.place !== place)
+        throw new SessionError("wrong_place", "This session is for a box beside another editor.");
+    if (item !== undefined && String(c.item ?? "") !== String(item))
+        throw new SessionError("wrong_item", "This session is for another item.");
     return c;
 };
 
