@@ -152,6 +152,8 @@ export interface Variant {
     barcode: string;
     price: number;
     compareAtPrice: number | null;
+    /** What customers pay between the product's sale dates; null without dates. */
+    salePrice?: number | null;
     trackInventory: boolean;
     inventory: number;
     allowBackorder: boolean;
@@ -169,6 +171,11 @@ export interface Product {
     images: unknown[];
     options: { name: string; values: string[] }[];
     collectionIds: string[];
+    /** The product's own sale dates (ISO 8601), for the variants with a salePrice. */
+    saleStartsAt?: string | null;
+    saleEndsAt?: string | null;
+    /** What the shop shows about the sale's end. */
+    saleShow?: "" | "date" | "left" | "timer";
     variants: Variant[];
     priceMin: number;
     priceMax: number;
