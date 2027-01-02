@@ -6,8 +6,9 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { spawnSync, spawn } from "node:child_process";
-import { checkManifest, rules } from "../src/index.js";
+import { VorjoClient, checkManifest, rules } from "../src/index.js";
 import { createMockVorjo } from "../src/dev/mock-api.js";
+import { dataFor } from "../src/dev/samples.js";
 
 const SDK = path.resolve(path.dirname(new URL(import.meta.url).pathname), ".."),
     CLI = path.join(SDK, "bin/vorjo-gear.js");
@@ -27,21 +28,17 @@ const run = (args, cwd = TMP) =>
     });
 const STARTERS = ["minimal", "widget", "stock-sync", "admin-page", "payment"];
 
-test("create: every starter from flags alone, with a vendored SDK; bad input is refused with a clear message", () => {
+test("create: every starter from flags alone, with the SDK from npm; bad input is refused with a clear message", () => {
     for (const s of STARTERS) {
         const r = run(["create", `g-${s}`, "--name", `My ${s}`, "--starter", s, "--yes"]);
         assert.equal(r.status, 0, r.stderr);
         const dir = path.join(TMP, `g-${s}`),
             pj = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
         assert.equal(
-            pj.dependencies["vorjo-gear"],
-            "file:./vendor/vorjo-gear",
-            "unpublished: the SDK comes from vendor/",
+            pj.dependencies["@vorjo/gear-sdk"],
+            `^${JSON.parse(fs.readFileSync(path.join(SDK, "package.json"), "utf8")).version}`,
         );
-        assert.ok(
-            fs.existsSync(path.join(dir, "vendor/vorjo-gear/src/index.js")) &&
-                !fs.existsSync(path.join(dir, "vendor/vorjo-gear/templates")),
-        );
+        assert.ok(!fs.existsSync(path.join(dir, "vendor")));
         assert.ok(
             fs.existsSync(path.join(dir, ".gitignore")) &&
                 fs.existsSync(path.join(dir, ".env.example")),
@@ -80,6 +77,28 @@ test("create: every starter from flags alone, with a vendored SDK; bad input is 
     }
 });
 
+test("create: a copy of the SDK that isn't on npm puts itself in the new Gear's vendor folder", () => {
+    const copy = path.join(TMP, "unpublished"),
+        pkg = JSON.parse(fs.readFileSync(path.join(SDK, "package.json"), "utf8"));
+    for (const f of ["bin", "src", "types", "templates", "README.md", "LICENSE"])
+        fs.cpSync(path.join(SDK, f), path.join(copy, f), { recursive: true });
+    pkg.vorjo.published = false;
+    fs.writeFileSync(path.join(copy, "package.json"), JSON.stringify(pkg));
+    const r = spawnSync(
+        process.execPath,
+        [path.join(copy, "bin/vorjo-gear.js"), "create", "g-vendored", "--yes"],
+        { cwd: TMP, encoding: "utf8" },
+    );
+    assert.equal(r.status, 0, r.stderr);
+    const dir = path.join(TMP, "g-vendored"),
+        pj = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
+    assert.equal(pj.dependencies["@vorjo/gear-sdk"], "file:./vendor/@vorjo/gear-sdk");
+    assert.ok(
+        fs.existsSync(path.join(dir, "vendor/@vorjo/gear-sdk/src/index.js")) &&
+            !fs.existsSync(path.join(dir, "vendor/@vorjo/gear-sdk/templates")),
+    );
+});
+
 test("check: valid, broken and missing manifests", () => {
     const dir = path.join(TMP, "g-minimal");
     const ok = run(["check"], dir);
@@ -114,13 +133,10 @@ test("dev: each starter answers every signed event and page on the mock API", as
     let port = 3990;
     for (const s of STARTERS) {
         const dir = path.join(TMP, `g-${s}`);
-        fs.mkdirSync(path.join(dir, "node_modules"), {
+        fs.mkdirSync(path.join(dir, "node_modules/@vorjo"), {
             recursive: true,
         });
-        fs.symlinkSync(
-            path.join(dir, "vendor/vorjo-gear"),
-            path.join(dir, "node_modules/vorjo-gear"),
-        );
+        fs.symlinkSync(SDK, path.join(dir, "node_modules/@vorjo/gear-sdk"));
         const r = await new Promise((resolve) => {
             const c = spawn(
                 process.execPath,
@@ -164,6 +180,23 @@ test("dev: each starter answers every signed event and page on the mock API", as
             assert.match(r.out, /Not checked here\n- real money/);
         }
         assert.doesNotMatch(r.out, /vgt_dev_[A-Za-z0-9_-]{10}/, "the mock token is never printed");
+    }
+});
+
+test("an order in a test event is in the test store too: a handler can add a note to it", async () => {
+    const api = await createMockVorjo({
+        gearId: "my-gear",
+        scopes: ["read_orders", "write_orders"],
+    });
+    try {
+        for (const event of ["order.paid", "order.cancelled"]) {
+            const sent = dataFor(event, api.state),
+                client = new VorjoClient({ token: api.token, apiBase: api.url });
+            await client.orders.addNote(sent.id, "Hello");
+            assert.equal((await client.orders.get(sent.id)).id, sent.id);
+        }
+    } finally {
+        await api.stop();
     }
 });
 

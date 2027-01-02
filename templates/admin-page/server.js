@@ -9,8 +9,8 @@
 
 import http from "node:http";
 import fs from "node:fs";
-import { createGear, FileTokenStore } from "vorjo-gear";
-import { nodeWebhook, readRawBody, setAdminPageHeaders } from "vorjo-gear/node";
+import { createGear, FileTokenStore } from "@vorjo/gear-sdk";
+import { nodeWebhook, readRawBody, setAdminPageHeaders } from "@vorjo/gear-sdk/node";
 
 /*
  * Step 1: Load your settings and create your Gear
@@ -45,7 +45,7 @@ const gear = createGear({
 const webhooks = nodeWebhook(gear);
 
 // The small browser helper from the SDK. We serve it ourselves at /vorjo-browser.js.
-const browserJs = fs.readFileSync(new URL(import.meta.resolve("vorjo-gear/browser")));
+const browserJs = fs.readFileSync(new URL(import.meta.resolve("@vorjo/gear-sdk/browser")));
 
 /*
  * Step 2: Build the page

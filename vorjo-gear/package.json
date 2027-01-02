@@ -1,0 +1,68 @@
+{
+    "name": "vorjo-gear",
+    "version": "0.2.0",
+    "description": "The earlier name of @vorjo/gear-sdk, the SDK for building Gears for Vorjo sites. New projects: npm install @vorjo/gear-sdk",
+    "license": "MIT",
+    "author": "Vorjo",
+    "type": "module",
+    "engines": {
+        "node": ">=20"
+    },
+    "main": "./index.js",
+    "types": "./index.d.ts",
+    "exports": {
+        ".": {
+            "types": "./index.d.ts",
+            "default": "./index.js"
+        },
+        "./node": {
+            "types": "./node.d.ts",
+            "default": "./node.js"
+        },
+        "./express": {
+            "types": "./express.d.ts",
+            "default": "./express.js"
+        },
+        "./fetch": {
+            "types": "./fetch.d.ts",
+            "default": "./fetch.js"
+        },
+        "./browser": {
+            "types": "./browser.d.ts",
+            "default": "./browser.js"
+        },
+        "./testing": {
+            "types": "./testing.d.ts",
+            "default": "./testing.js"
+        },
+        "./cli": "./cli.js",
+        "./package.json": "./package.json"
+    },
+    "bin": {
+        "vorjo-gear": "cli.js"
+    },
+    "files": [
+        "*.js",
+        "*.d.ts",
+        "README.md",
+        "LICENSE"
+    ],
+    "dependencies": {
+        "@vorjo/gear-sdk": "^0.2.0"
+    },
+    "keywords": [
+        "vorjo",
+        "gear",
+        "sdk"
+    ],
+    "sideEffects": false,
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/vorjo/gear-sdk.git",
+        "directory": "vorjo-gear"
+    },
+    "homepage": "https://vorjo.com/developers/gear-sdk",
+    "bugs": {
+        "url": "https://github.com/vorjo/feedback/issues"
+    }
+}

@@ -1,12 +1,13 @@
 {
-    "name": "vorjo-gear",
-    "version": "0.1.9",
+    "name": "@vorjo/gear-sdk",
+    "version": "0.2.0",
     "description": "Build Gears for Vorjo sites: webhook signatures, the install handshake, an API client, manifest checks, a local simulator and starters.",
     "license": "MIT",
+    "author": "Vorjo",
     "type": "module",
     "vorjo": {
-        "published": false,
-        "github": "vorjo/vorjo-gear"
+        "published": true,
+        "github": "vorjo/gear-sdk"
     },
     "engines": {
         "node": ">=20"
@@ -42,6 +43,7 @@
         "./package.json": "./package.json"
     },
     "bin": {
+        "gear-sdk": "bin/vorjo-gear.js",
         "vorjo-gear": "bin/vorjo-gear.js",
         "create-vorjo-gear": "bin/create-vorjo-gear.js"
     },
@@ -76,7 +78,10 @@
     "sideEffects": false,
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/vorjo/vorjo-gear.git"
+        "url": "git+https://github.com/vorjo/gear-sdk.git"
+    },
+    "publishConfig": {
+        "access": "public"
     },
     "homepage": "https://vorjo.com/developers/gear-sdk",
     "bugs": {

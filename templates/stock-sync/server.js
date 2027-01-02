@@ -11,8 +11,8 @@
 
 import http from "node:http";
 import crypto from "node:crypto";
-import { createGear, FileTokenStore } from "vorjo-gear";
-import { nodeWebhook, readRawBody } from "vorjo-gear/node";
+import { createGear, FileTokenStore } from "@vorjo/gear-sdk";
+import { nodeWebhook, readRawBody } from "@vorjo/gear-sdk/node";
 
 /*
  * Step 1: Load your settings and create your Gear

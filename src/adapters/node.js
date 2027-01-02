@@ -2,7 +2,7 @@
 // you have your own routing, call it only for your webhook path:
 //
 //   import http from "node:http";
-//   import { nodeWebhook } from "vorjo-gear/node";
+//   import { nodeWebhook } from "@vorjo/gear-sdk/node";
 //
 //   const hooks = nodeWebhook(gear);
 //   http.createServer((req, res) => {

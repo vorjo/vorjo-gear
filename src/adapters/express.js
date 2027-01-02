@@ -4,7 +4,7 @@
 // bytes that the signature covers are gone.
 //
 //   import express from "express";
-//   import { expressWebhook } from "vorjo-gear/express";
+//   import { expressWebhook } from "@vorjo/gear-sdk/express";
 //
 //   // Before app.use(express.json())
 //   app.post("/webhooks", expressWebhook(gear));

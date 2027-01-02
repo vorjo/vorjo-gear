@@ -197,8 +197,8 @@ export const create = async (args) => {
         recursive: true,
     });
     copy(from, dir);
-    // Add the SDK itself as a dependency. Once it's on npm we use that. Until then we put a copy
-    // in the vendor/ folder, so `npm install` works without it.
+    // Add the SDK itself as a dependency, from npm. A copy of the SDK that isn't on npm (while it's
+    // being worked on) puts itself in the vendor/ folder, so `npm install` works there too.
     const pj = JSON.parse(fs.readFileSync(path.join(dir, "package.json"), "utf8"));
     let spec = args.sdk;
     if (!spec && PKG.vorjo?.published) spec = `^${PKG.version}`;

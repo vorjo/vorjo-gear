@@ -484,8 +484,8 @@ test("command line: a broken Payment Gear exits with 1, --pay-cmd is asked for b
         );
         assert.equal(made.status, 0, made.stderr);
         const dir = path.join(tmp, "acme-pay");
-        fs.mkdirSync(path.join(dir, "node_modules"));
-        fs.symlinkSync(SDK, path.join(dir, "node_modules/vorjo-gear"));
+        fs.mkdirSync(path.join(dir, "node_modules/@vorjo"), { recursive: true });
+        fs.symlinkSync(SDK, path.join(dir, "node_modules/@vorjo/gear-sdk"));
         const dev = (...args) =>
             new Promise((resolve) => {
                 const c = spawn(

@@ -14,8 +14,8 @@
 
 import http from "node:http";
 import fs from "node:fs";
-import { createGear, FileTokenStore, toMinorUnits, fromMinorUnits } from "vorjo-gear";
-import { nodeWebhook, readRawBody } from "vorjo-gear/node";
+import { createGear, FileTokenStore, toMinorUnits, fromMinorUnits } from "@vorjo/gear-sdk";
+import { nodeWebhook, readRawBody } from "@vorjo/gear-sdk/node";
 import { charge, refund, checkKeys } from "./provider.js";
 import { findPayment, savePayment } from "./ledger.js";
 
@@ -331,7 +331,7 @@ async function handleRefund(req, res) {
  */
 
 // The small browser helper from the SDK. We serve it ourselves at /vorjo-browser.js.
-const browserJs = fs.readFileSync(new URL(import.meta.resolve("vorjo-gear/browser")));
+const browserJs = fs.readFileSync(new URL(import.meta.resolve("@vorjo/gear-sdk/browser")));
 
 async function handleWidget(req, res) {
     let text = "";

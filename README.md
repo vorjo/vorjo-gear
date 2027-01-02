@@ -24,25 +24,26 @@ Node 20 or newer. No dependencies. Plain JavaScript with full TypeScript types.
 ## Start
 
 ```sh
-npx --yes github:vorjo/vorjo-gear create my-gear
+npm create vorjo-gear@latest my-gear
 cd my-gear
 npm install
 npm run dev
 ```
 
-The SDK isn't on npm yet: npx gets it from this repository, and each new Gear keeps its own copy. Without GitHub
-access, the same package is at https://vorjo.com/developers/sdk/vorjo-gear-latest.tgz
-(`npx --yes --package <that address> vorjo-gear create my-gear`). To pin a version, use its number instead of `latest`,
-like `vorjo-gear-0.1.9.tgz`; every version stays available. For AI coding tools and
-scripts, pass everything as flags: `--name`, `--type private|unlisted|public`,
-`--starter minimal|widget|stock-sync|admin-page|payment`, `--yes`.
+In a project you already have: `npm install @vorjo/gear-sdk`. For AI coding tools and scripts, pass everything as flags after
+`--`: `--name`, `--type private|unlisted|public`, `--starter minimal|widget|stock-sync|admin-page|payment`, `--yes`.
+
+Every version is also kept on vorjo.com, like https://vorjo.com/developers/sdk/vorjo-gear-sdk-0.2.0.tgz.
+
+Before 0.2.0 the package was called `vorjo-gear`. Gears that import from `vorjo-gear` keep working. To move one over, install
+`@vorjo/gear-sdk` and change the name in your imports; the functions and the `vorjo-gear` command are the same.
 
 ## A small Gear
 
 ```js
 import http from "node:http";
-import { createGear, FileTokenStore } from "vorjo-gear";
-import { nodeWebhook } from "vorjo-gear/node";
+import { createGear, FileTokenStore } from "@vorjo/gear-sdk";
+import { nodeWebhook } from "@vorjo/gear-sdk/node";
 
 const gear = createGear({
     // Your Gear's client ID, like "my-gear-k7q2m9xd".
@@ -56,7 +57,8 @@ const gear = createGear({
     store: new FileTokenStore(),
 });
 
-// Vorjo calls this whenever an order is paid.
+// Vorjo calls this whenever an order is paid. Adding a note needs "write_orders" in the
+// manifest's scopes.
 gear.on("order.paid", async (event, { client }) => {
     const order = event.data;
 
@@ -69,8 +71,8 @@ const server = http.createServer(nodeWebhook(gear));
 server.listen(3000);
 ```
 
-Express: `app.post("/webhooks", expressWebhook(gear))` from `vorjo-gear/express`, **before** `express.json()`.
-Workers, Deno, Bun, Hono, Next.js: `fetchWebhook(gear)` from `vorjo-gear/fetch` takes a `Request` and gives a `Response`.
+Express: `app.post("/webhooks", expressWebhook(gear))` from `@vorjo/gear-sdk/express`, **before** `express.json()`.
+Workers, Deno, Bun, Hono, Next.js: `fetchWebhook(gear)` from `@vorjo/gear-sdk/fetch` takes a `Request` and gives a `Response`.
 
 ## Your Gear's ID, secret and token
 
@@ -133,7 +135,7 @@ Docs: [Build your first Gear](https://vorjo.com/developers/build-your-first-gear
 ## This repository
 
 `src/` the library (plain JavaScript), `types/` its TypeScript types, `bin/` the command line, `templates/` the starters,
-`test/` the tests (`npm test`), `create-vorjo-gear/` the `npm create` wrapper. The files ending in `.generated.js` are made from
+`test/` the tests (`npm test`), `create-vorjo-gear/` the `npm create` package, `vorjo-gear/` the package under its earlier name. The files ending in `.generated.js` are made from
 Vorjo's own server rules, so the manifest check and lists match the Developer dashboard exactly: please don't edit them
 manually. Bugs, questions and ideas: https://github.com/vorjo/feedback. Security problems: see https://vorjo.com/developers/security instead.
 

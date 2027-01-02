@@ -166,8 +166,16 @@ export const booking = (over = {}) => ({
     ...over,
 });
 
-/** The sample data each event carries. This is what `vorjo-gear dev --send <event>` sends. */
+/**
+ * The sample data each event carries. This is what `vorjo-gear dev --send <event>` sends. An order
+ * is also added to the test store, so a handler can read it or add a note to it.
+ */
 export const dataFor = (event, state) => {
+    const data = sampleFor(event, state);
+    if (event.startsWith("order.")) state.orders?.push(data);
+    return data;
+};
+const sampleFor = (event, state) => {
     const p = state.products[0],
         v = p.variants[0];
     switch (event) {

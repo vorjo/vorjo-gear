@@ -9,8 +9,8 @@
 
 import http from "node:http";
 import fs from "node:fs";
-import { createGear, FileTokenStore } from "vorjo-gear";
-import { nodeWebhook } from "vorjo-gear/node";
+import { createGear, FileTokenStore } from "@vorjo/gear-sdk";
+import { nodeWebhook } from "@vorjo/gear-sdk/node";
 
 /*
  * Step 1: Load your settings and create your Gear
@@ -42,7 +42,7 @@ const webhooks = nodeWebhook(gear);
 
 // The small browser helper from the SDK. We serve it ourselves at /vorjo-browser.js, so the
 // widget can resize its own frame.
-const browserJs = fs.readFileSync(new URL(import.meta.resolve("vorjo-gear/browser")));
+const browserJs = fs.readFileSync(new URL(import.meta.resolve("@vorjo/gear-sdk/browser")));
 
 /*
  * Step 2: Build the widget page

@@ -4,8 +4,8 @@
 // newest orders. Read it from top to bottom: each step is explained as it comes up.
 
 import http from "node:http";
-import { createGear, FileTokenStore } from "vorjo-gear";
-import { nodeWebhook } from "vorjo-gear/node";
+import { createGear, FileTokenStore } from "@vorjo/gear-sdk";
+import { nodeWebhook } from "@vorjo/gear-sdk/node";
 
 /*
  * Step 1: Load your settings

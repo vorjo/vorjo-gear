@@ -177,7 +177,7 @@ export class Gear {
      * Handle one incoming webhook request.
      *
      * Pass the raw body and the headers, then answer the request with what this returns
-     * ({ status, headers, body }). The adapters in vorjo-gear/node, /express and /fetch do all of
+     * ({ status, headers, body }). The adapters in @vorjo/gear-sdk/node, /express and /fetch do all of
      * this for you, so you only need this method if you use another framework.
      */
     async webhook({ body, headers }) {

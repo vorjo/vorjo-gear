@@ -1,7 +1,7 @@
 // Tools for your own tests: a mock Vorjo API and a sender of signed events. They're the same
 // ones `vorjo-gear dev` uses.
 //
-//   import { createMockVorjo, createSimulator, signWebhook } from "vorjo-gear/testing";
+//   import { createMockVorjo, createSimulator, signWebhook } from "@vorjo/gear-sdk/testing";
 export { createMockVorjo } from "./mock-api.js";
 export { createSimulator, localize, localizeManifest } from "./simulator.js";
 export { createPaymentSimulator, runPaymentTest, NOT_CHECKED } from "./payments.js";

@@ -1,4 +1,4 @@
-// Type definitions for vorjo-gear. The shapes follow the guides at https://vorjo.com/developers
+// Type definitions for @vorjo/gear-sdk. The shapes follow the guides at https://vorjo.com/developers
 // (webhook events, the commerce API, the REST API and hosted Gears).
 import type {
     Scope,

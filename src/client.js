@@ -114,7 +114,7 @@ export class VorjoClient {
         maxRetryWait = 60,
         timeout = 30000,
         fetch = globalThis.fetch,
-        userAgent = "vorjo-gear-sdk/0.1",
+        userAgent = "vorjo-gear-sdk/0.2",
     } = {}) {
         if (!token || typeof token !== "string")
             throw new TypeError(

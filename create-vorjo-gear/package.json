@@ -1,8 +1,9 @@
 {
     "name": "create-vorjo-gear",
-    "version": "0.1.9",
+    "version": "0.2.0",
     "description": "Create a new Gear for Vorjo sites: npm create vorjo-gear@latest my-gear",
     "license": "MIT",
+    "author": "Vorjo",
     "type": "module",
     "engines": {
         "node": ">=20"
@@ -12,10 +13,11 @@
     },
     "files": [
         "index.js",
+        "README.md",
         "LICENSE"
     ],
     "dependencies": {
-        "vorjo-gear": "^0.1.0"
+        "@vorjo/gear-sdk": "0.2.0"
     },
     "keywords": [
         "vorjo",
@@ -27,7 +29,7 @@
     ],
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/vorjo/vorjo-gear.git",
+        "url": "git+https://github.com/vorjo/gear-sdk.git",
         "directory": "create-vorjo-gear"
     },
     "homepage": "https://vorjo.com/developers/gear-sdk",
