@@ -133,6 +133,27 @@ export class Gear {
         return this;
     }
 
+    /**
+     * Do an action that you added to a list in your manifest's "lists" part, by its id.
+     *
+     * You get the ids the owner picked, up to 500 at a time. Return how many you did, which ones
+     * failed and why, and a message if you like. The owner sees all of it as plain text. Answer
+     * within 10 seconds: for longer work, start it, say so in the message, and update your column
+     * when it's done. If your handler throws, the owner sees its message.
+     *
+     * @example
+     * gear.onListAction("list", async ({ place, ids, client }) => {
+     *     await client.rest.lists.set(place, ids.map((id) => ({ id, values: { state: "listed" } })));
+     *     return { done: ids.length, message: "They're live in a few minutes." };
+     * });
+     */
+    onListAction(id, handler) {
+        if (typeof handler !== "function")
+            throw new TypeError("onListAction(id, handler): the handler must be a function");
+        this.#ask.set(`list:${id}`, handler);
+        return this;
+    }
+
     /** Get an API client for one install, or null if we don't have a token for it. */
     client(install) {
         if (!install?.token) return null;
@@ -199,6 +220,15 @@ export class Gear {
                 !(this.#handlers.has(name) || this.#handlers.has("*")))
         )
             return this.#askCall(ev);
+        if (name === "list.action") {
+            // Vorjo sends each step of an action once, so a second copy isn't from a person.
+            if (!delivery || this.#seen.has(delivery))
+                return json(409, {
+                    error: "This action was already sent.",
+                });
+            this.#remember(delivery);
+            return this.#askCall(ev);
+        }
         // Step 4: webhooks can arrive twice, so skip a delivery we've already handled.
         if (delivery && (this.#seen.has(delivery) || this.#busy.has(delivery)))
             return json(200, {
@@ -234,10 +264,7 @@ export class Gear {
                 this.log.info(`Uninstalled from ${shop.slug || shop.id}: its token was deleted.`);
             }
             // Remember this delivery (up to 5000 of them) so a repeat is skipped.
-            if (delivery) {
-                this.#seen.set(delivery, Date.now());
-                if (this.#seen.size > 5000) this.#seen.delete(this.#seen.keys().next().value);
-            }
+            if (delivery) this.#remember(delivery);
             return json(200, {
                 ok: true,
             });
@@ -251,6 +278,10 @@ export class Gear {
         } finally {
             if (delivery) this.#busy.delete(delivery);
         }
+    }
+    #remember(delivery) {
+        this.#seen.set(delivery, Date.now());
+        if (this.#seen.size > 5000) this.#seen.delete(this.#seen.keys().next().value);
     }
     async #installed(ev) {
         const d = ev.data || {},
@@ -282,8 +313,10 @@ export class Gear {
         );
     }
     async #askCall(ev) {
-        const kind = { "ask.action": "action", "ask.tool": "tool" }[ev.event] || "button",
-            id = ev.data?.[kind === "button" ? "action" : kind],
+        const kind =
+                { "ask.action": "action", "ask.tool": "tool", "list.action": "list" }[ev.event] ||
+                "button",
+            id = ev.data?.[kind === "tool" ? "tool" : "action"],
             h = this.#ask.get(`${kind}:${id}`);
         if (!h)
             return json(404, {
@@ -298,6 +331,11 @@ export class Gear {
                 event: ev,
             };
         try {
+            if (kind === "list") {
+                const { place, ids = [], run, step = 1, last = true } = ev.data || {},
+                    did = (await h({ ...ctx, place, ids: ids.map(String), run, step, last })) || {};
+                return json(200, { ok: true, ...did });
+            }
             const answer = await (kind === "button" ? h(ctx) : h(ev.data?.params || {}, ctx));
             return json(200, answer || {});
         } catch (e) {

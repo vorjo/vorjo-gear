@@ -21,6 +21,12 @@ export type MenuPlace = "orders" | "products" | "reviews" | "discounts" | "booki
 export type EditorPlace = "product" | "post" | "order" | "customer";
 /** the fields a box can suggest a value for */
 export type BoxField = "title" | "description" | "type" | "vendor" | "tags" | "seo.title" | "seo.description" | "excerpt" | "body" | "note" | "notes";
+/** a list of the Admin Panel a Gear can add columns and actions to */
+export type ListPlace = "product" | "order" | "customer" | "collection" | "post";
+/** what a column holds */
+export type ListColumnType = "text" | "number" | "money" | "yes_no" | "choice" | "date" | "link";
+/** the color of a choice's tag */
+export type ListColor = "gray" | "green" | "amber" | "red" | "teal";
 export declare const SCOPES: Record<Scope, string>;
 export declare const SCOPE_ROWS: Record<Scope, { area: string; level: string; label: string }>;
 export declare const APP_SCOPES: Scope[];
@@ -42,6 +48,12 @@ export declare const BOX_FIELDS: Record<EditorPlace, Partial<Record<BoxField, { 
 export declare const BOX_LEFT_OUT: Record<EditorPlace, string[]>;
 /** a box's tallest height in pixels, its suggestions a minute, and how many can wait for an answer */
 export declare const BOX_LIMITS: { height: number; suggestPerMinute: number; open: number };
+/** each list and the permission it needs */
+export declare const LIST_PLACES: Record<ListPlace, Scope>;
+export declare const LIST_TYPES: ListColumnType[];
+export declare const LIST_COLORS: ListColor[];
+/** columns and actions per list, items per call, and the longest labels and texts */
+export declare const LIST_LIMITS: Record<"columns" | "actions" | "options" | "label" | "option" | "actionLabel" | "confirm" | "text" | "url" | "linkText" | "items" | "message" | "why", number>;
 export declare const REST_AREAS: Record<string, string>;
 export declare const SESSION: { ttl: number; max: number };
 export declare const FRAME_SANDBOX: string;

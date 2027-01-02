@@ -6,7 +6,7 @@
 // data is sample data and disappears when you stop it.
 import http from "node:http";
 import crypto from "node:crypto";
-import { scopeFor, restAllowed, hasScope } from "../validate.generated.js";
+import { scopeFor, restAllowed, hasScope, Lists } from "../validate.generated.js";
 import { SHOP, products, order, booking } from "./samples.js";
 
 const send = (res, status, obj, headers = {}) => {
@@ -47,6 +47,7 @@ const page = (list, q) => {
  * @param {string[]} options.scopes The permissions that Gear has, as listed in your manifest.
  * @param {object} [options.settings] The owner's settings for your Gear. Your Gear reads them from
  *   GET /v1/admin/gear/settings.
+ * @param {object} [options.lists] Your manifest's "lists" part, so column values are checked.
  * @param {Function} [options.onCall] Called after every request with { method, path, status }.
  * @param {Function} [options.onStockLow] Called when a stock change leaves a tracked variant with
  *   3 or fewer, so the simulator can send an inventory.low event.
@@ -57,6 +58,7 @@ export const createMockVorjo = async ({
     gearId = "my-gear",
     scopes = [],
     settings = {},
+    lists = {},
     port = 0,
     host = "127.0.0.1",
     onCall = () => {},
@@ -76,6 +78,8 @@ export const createMockVorjo = async ({
         blocks: [],
         settings: { ...settings },
         idem: new Map(),
+        // Your columns' values: "product/903" → { columnId: value }
+        lists: new Map(),
         lowStock: 3,
     };
     const calls = [];
@@ -429,6 +433,74 @@ export const createMockVorjo = async ({
                         },
                         rl,
                     );
+                if (r === "lists" && act === "values") {
+                    const need = Lists.LIST_PLACES[id]?.need,
+                        cols = lists[id]?.columns || [],
+                        stop = (status, code, message) => (
+                            restErr(res, status, code, message, rl),
+                            done(status)
+                        );
+                    if (!need) return stop(404, "not_found", "There's no such list.");
+                    if (!hasScope(scopes, need))
+                        return stop(
+                            403,
+                            "insufficient_scope",
+                            `This needs the ${need} permission.`,
+                        );
+                    if (!cols.length)
+                        return stop(
+                            404,
+                            "no_columns",
+                            `Your manifest has no columns for the list "${id}".`,
+                        );
+                    const at = (x) => `${id}/${x}`;
+                    if (M === "GET") {
+                        const want = q.get("ids")?.split(",");
+                        const data = [...state.lists]
+                            .filter(([k]) => k.startsWith(at("")))
+                            .map(([k, values]) => ({ id: k.slice(at("").length), values }))
+                            .filter((x) => !want || want.includes(x.id));
+                        return reply(200, { data, hasMore: false, nextCursor: null }, rl);
+                    }
+                    if (M === "DELETE") {
+                        const keys = body.all
+                            ? [...state.lists.keys()].filter((k) => k.startsWith(at("")))
+                            : (body.ids || []).map((x) => at(x));
+                        const deleted = keys.filter((k) => state.lists.delete(k)).length;
+                        return reply(200, { deleted }, rl);
+                    }
+                    if (M === "PUT") {
+                        if (!Array.isArray(body.items) || !body.items.length)
+                            return stop(
+                                400,
+                                "invalid_request",
+                                "Send items: a list of { id, values }.",
+                            );
+                        if (body.items.length > 500)
+                            return stop(400, "too_many_items", "Send up to 500 items at a time.");
+                        const failed = [];
+                        let saved = 0;
+                        for (const it of body.items) {
+                            const values = { ...state.lists.get(at(it.id)) };
+                            let bad = false;
+                            for (const [k, v] of Object.entries(it.values || {})) {
+                                const col = cols.find((c) => c.id === k),
+                                    c = col
+                                        ? Lists.cleanValue(col, v)
+                                        : { error: "no such column" };
+                                if (c.error) {
+                                    failed.push({ id: String(it.id), column: k, why: c.error });
+                                    bad = true;
+                                } else if (c.value === null) delete values[k];
+                                else values[k] = c.value;
+                            }
+                            if (bad) continue;
+                            state.lists.set(at(it.id), values);
+                            saved++;
+                        }
+                        return reply(200, { saved, failed }, rl);
+                    }
+                }
                 if (!NEED)
                     return (
                         restErr(

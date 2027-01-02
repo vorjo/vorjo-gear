@@ -17,6 +17,7 @@
 import crypto from "node:crypto";
 import { inspect } from "node:util";
 import { hint } from "./util.js";
+import { LIST_LIMITS } from "./rules.generated.js";
 
 export const API_BASE = "https://api.vorjo.com";
 
@@ -324,6 +325,42 @@ export class VorjoClient {
                     }),
             },
             contacts: lists("contacts"),
+            /**
+             * Your own columns in the Admin Panel's lists (the "lists" part of your manifest).
+             * place: "product", "order", "customer", "collection" or "post".
+             */
+            lists: {
+                get: (place, { ids, ...q } = {}) =>
+                    R("GET", `lists/${seg(place)}/values${qs({ ...q, ids: ids?.join(",") })}`),
+                /**
+                 * Write values, for as many items as you like: we send them 500 at a time.
+                 * Items that couldn't be saved come back in `failed`, each with the reason.
+                 */
+                set: async (place, items) => {
+                    const out = { saved: 0, failed: [] };
+                    for (let i = 0; i < items.length; i += LIST_LIMITS.items) {
+                        const r = await R("PUT", `lists/${seg(place)}/values`, {
+                            body: { items: items.slice(i, i + LIST_LIMITS.items) },
+                        });
+                        out.saved += r.saved;
+                        out.failed.push(...r.failed);
+                    }
+                    return out;
+                },
+                /** Remove your values: a list of item ids, or "all" for the whole list. */
+                delete: async (place, ids) => {
+                    if (ids === "all")
+                        return R("DELETE", `lists/${seg(place)}/values`, { body: { all: true } });
+                    const out = { deleted: 0 };
+                    for (let i = 0; i < ids.length; i += LIST_LIMITS.items)
+                        out.deleted += (
+                            await R("DELETE", `lists/${seg(place)}/values`, {
+                                body: { ids: ids.slice(i, i + LIST_LIMITS.items) },
+                            })
+                        ).deleted;
+                    return out;
+                },
+            },
             inventory: {
                 ...lists("inventory"),
                 /**

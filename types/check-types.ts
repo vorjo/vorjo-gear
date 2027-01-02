@@ -22,12 +22,39 @@ gear.on("inventory.low", (event) => {
     const left: number = event.data.inventory;
     return left;
 });
+gear.onListAction("list", async ({ place, ids, client }) => {
+    const r = await client?.rest.lists.set(
+        place,
+        ids.map((id) => ({ id, values: { state: "listed" } })),
+    );
+    return { done: r?.saved, failed: r?.failed, message: "Listed." };
+});
 const m = defineGear({
     id: "my-gear",
     name: "My Gear",
     type: "private",
     scopes: ["read_orders", "inventory:write"],
     webhooks: [{ event: "order.paid", url: "https://gear.example.com/h" }],
+    lists: {
+        order: {
+            columns: [
+                {
+                    id: "state",
+                    label: "Listing",
+                    type: "choice",
+                    options: [{ value: "listed", label: "Listed", color: "green" }],
+                },
+            ],
+            actions: [
+                {
+                    id: "list",
+                    label: "List selected",
+                    confirm: "They go live.",
+                    url: "https://gear.example.com/h",
+                },
+            ],
+        },
+    },
 });
 const c = new VorjoClient({
     token: "vgt_x",

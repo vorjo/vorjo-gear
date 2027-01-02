@@ -258,6 +258,28 @@ export const createSimulator = ({ manifest, local, secret, api, fetch: f = globa
                         }),
                     ),
             ),
+        /**
+         * Press an action that you added to a list ("lists" in the manifest). Without ids, the
+         * sample store's own products or orders are picked.
+         */
+        listAction: async (actionId, { ids, requestedBy = "Owner" } = {}) => {
+            for (const [place, l] of Object.entries(mf.lists || {})) {
+                const a = (l.actions || []).find((x) => !actionId || x.id === actionId);
+                if (!a) continue;
+                const some = { product: api?.state?.products, order: api?.state?.orders }[place];
+                return deliver(a.url, "list.action", {
+                    installId,
+                    place,
+                    action: a.id,
+                    ids: (ids || (some || [{ id: "1" }]).map((x) => x.id)).map(String),
+                    run: crypto.randomUUID(),
+                    step: 1,
+                    last: true,
+                    requestedBy,
+                });
+            }
+            return null;
+        },
         /** The keys of the Action buttons on your settings form. */
         actions: () => buttons.map((b) => b.key),
         /** Vorjo's side of the payments, for a Payment Gear. See createPaymentSimulator. */

@@ -213,6 +213,113 @@ const filled = (v) => (Array.isArray(v) ? v.length > 0 : v !== "" && v != null &
 
 return { TYPES, NO_VALUE, FORMATS, formatOk, validateForm, flatten, tabsOf, visible, validateWhen };
 })();
+const Lists = (() => {
+const LIST_PLACES = {
+  product: { label: "Products", one: "product", many: "products", need: "read_products",
+    taken: ["Product", "Status", "Google", "Microsoft", "Inventory", "Stock", "Type", "Price", "Vendor", "SKU", "Collections", "Tags", "Compare-at price", "Cost per item", "Variants", "Added", "Updated",
+      "Set active", "Set draft", "Archive", "Change price", "Change SKUs", "Set stock", "Mark as final sale", "Remove final sale", "Write descriptions", "Add to Google", "Remove from Google"] },
+  order: { label: "Orders", one: "order", many: "orders", need: "read_orders",
+    taken: ["Order", "Date", "Customer", "Payment", "Payment status", "Fulfillment", "Items", "Total", "Payment method", "Delivery", "Country", "Tags", "Source", "Discount code", "Status", "Paid", "Refunded",
+      "Mark as fulfilled", "Mark as paid", "Add tag", "Archive", "Refund", "Cancel"] },
+  customer: { label: "Customers", one: "customer", many: "customers", need: "read_customers",
+    taken: ["Contact", "Customer", "Customers", "Name", "Source", "Orders", "Spent", "Last seen", "Added", "Email", "Phone", "Company", "Country", "Tags", "Bookings", "Address", "Move to customers", "Add tag"] },
+  collection: { label: "Collections", one: "collection", many: "collections", need: "read_products", taken: ["Name", "Collection", "Products", "Products in it", "Image", "Added", "Move", "Address", "Type", "Parent collection", "Description", "Move to…", "Merge", "Export", "Delete", "All", "Empty"] },
+  post: { label: "Blog posts", one: "post", many: "posts", need: "read_content", taken: ["Title", "Post", "Status", "Date", "Author", "Category", "Tags", "Reading time", "Updated"] },
+};
+/** words no Gear may use on any list */
+const TAKEN = ["Delete", "Export", "Import", "Select", "Select all", "Clear", "More", "Actions", "Columns", "View", "Preview", "Edit", "Undo", "Vorjo"];
+const LIST_TYPES = ["text", "number", "money", "yes_no", "choice", "date", "link"];
+/** a choice's tag: our own set, never a free color */
+const LIST_COLORS = ["gray", "green", "amber", "red", "teal"];
+const LIST_WHERE = ["selected", "row"];
+const LIST_LIMITS = { columns: 3, actions: 3, options: 12, label: 24, option: 24, actionLabel: 30, confirm: 200, text: 200, url: 500, linkText: 60, items: 500, message: 300, why: 160 };
+// control characters and the ones that turn text around (a value must read the way it was sent); joiners stay: Arabic, Hindi and emoji need them
+const ODD = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069\ufeff]/g;
+/** one line of plain text. It's shown as it is: a "<b>" in it stays three letters on the screen */
+const line = (v, max) => String(v ?? "").replace(ODD, "").replace(/\s+/g, " ").trim().slice(0, max);
+/** two labels are the same word for a reader: case, accents, spaces and dots aside */
+const fold = (s) => String(s).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+/** a label of Vorjo's own on that list, or one with Vorjo's name in it */
+const isTaken = (place, label) => { const f = fold(label); return !f || f.includes("vorjo") || [...TAKEN, ...LIST_PLACES[place].taken].some((x) => fold(x) === f); };
+
+/** an https address a person may click: no user name or password in it */
+const webUrl = (v) => { try { const u = new URL(String(v)); return u.protocol === "https:" && !u.username && !u.password && u.hostname.includes(".") ? u.href : ""; } catch { return ""; } };
+const no = (error) => ({ error });
+/** one value for a column → { value } as it's stored, or { error }: what's wrong with it, in words for the developer. null and "" are "no value" */
+const cleanValue = (col, v) => {
+  if (v === null || v === undefined || v === "") return { value: null };
+  if (col.type === "number" || col.type === "money") {
+    if (typeof v !== "number" || !Number.isFinite(v)) return no("must be a number"); if (Math.abs(v) > 1e12) return no("is too large");
+    const d = col.type === "money" ? 100 : 1e6; return { value: Math.round(v * d) / d || 0 };
+  }
+  if (col.type === "yes_no") return typeof v === "boolean" ? { value: v } : no("must be true or false");
+  if (col.type === "choice") return typeof v === "string" && (col.options || []).some((o) => o.value === v) ? { value: v } : no(`must be one of ${(col.options || []).map((o) => o.value).join(", ")}`);
+  if (col.type === "date") {
+    const s = typeof v === "string" ? v : "", day = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s), t = /^\d{4}-\d\d-\d\d(T\d\d:\d\d(:\d\d(\.\d{1,9})?)?(Z|[+-]\d\d:\d\d))?$/.test(s) ? Date.parse(s) : NaN;
+    if (Number.isNaN(t) || (day && new Date(t).getUTCDate() !== Number(day[3]))) return no("must be a date (2026-12-24) or a time with its zone (2026-12-24T09:30:00Z)");
+    const iso = new Date(t).toISOString(), y = Number(iso.slice(0, 4)); if (!(y >= 1970 && y <= 2200)) return no("must be between 1970 and 2200"); return { value: day ? s : iso };
+  }
+  if (col.type === "link") {
+    const o = typeof v === "string" ? { url: v } : v; if (!o || typeof o !== "object" || Array.isArray(o) || typeof o.url !== "string") return no("must be an https address, or { url, text }");
+    if (o.url.length > LIST_LIMITS.url) return no(`is too long (at most ${LIST_LIMITS.url} characters)`); const url = webUrl(o.url); if (!url || url.length > LIST_LIMITS.url * 2) return no("must be an https address");
+    if (o.text != null && typeof o.text !== "string") return no("text must be text"); return { value: { url, text: line(o.text, LIST_LIMITS.linkText) } };
+  }
+  if (typeof v !== "string" && typeof v !== "number") return no("must be text");
+  const s = line(v, 1e5); return s.length > LIST_LIMITS.text ? no(`is too long (at most ${LIST_LIMITS.text} characters)`) : { value: s || null };
+};
+
+const ID = /^[a-z][a-z0-9-]{1,29}$/, OPTION = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;
+/** the manifest's "lists" → cleaned, or undefined when there's nothing in it. io: the manifest check's own helpers (err, url), its origins and can(permission) */
+const validateLists = (lists, { err, url, origins = [], can, ownHost = () => false }) => {
+  if (lists == null) return undefined; const places = Object.keys(LIST_PLACES), out = {};
+  const obj = (v) => v && typeof v === "object" && !Array.isArray(v);
+  if (!obj(lists)) { err("lists", `must be an object: a list (${places.join(", ")}) → its columns and actions`); return undefined; }
+  const only = (path, o, what, fields) => { for (const k of Object.keys(o)) if (!fields.includes(k)) err(`${path}.${line(k, 40)}`, `isn't ${what} field (use ${fields.join(", ")})`); };
+  const arr = (path, v, max) => { if (v == null) return []; if (!Array.isArray(v)) { err(path, "must be a list"); return []; } if (v.length > max) err(path, `can have at most ${max} entries`); return v.slice(0, max); };
+  const text = (path, v, max) => { if (typeof v !== "string" || !line(v, 1)) { err(path, "is required"); return ""; } if (/<\s*[a-z!/?]/i.test(v)) { err(path, "must be plain text, without HTML"); return ""; } const s = line(v, 1e4); if (s.length > max) err(path, `is too long (at most ${max} characters)`); return s.slice(0, max); };
+  const flag = (path, v, std) => { if (v == null) return std; if (typeof v !== "boolean") err(path, "must be true or false"); return v === true; };
+  const named = (path, place, v, max) => { const s = text(path, v, max); if (s && isTaken(place, s)) { err(path, `"${s}" is one of Vorjo's own words on this list. Use another one`); return ""; } return s; };
+  for (const [place, entry] of Object.entries(lists)) {
+    const p = `lists.${line(place, 40)}`; if (!Object.hasOwn(LIST_PLACES, place)) { err(p, `isn't a list (use ${places.join(", ")})`); continue; } if (!obj(entry)) { err(p, "must be an object with columns and actions"); continue; }
+    only(p, entry, "a list", ["columns", "actions"]); const need = LIST_PLACES[place].need, ids = new Set(), names = new Set();
+    const once = (q, x) => { const id = typeof x.id === "string" ? x.id : ""; if (!ID.test(id)) { err(`${q}.id`, "use 2-30 lowercase letters, numbers or dashes, starting with a letter"); return ""; } if (ids.has(id)) { err(`${q}.id`, "is used twice on this list"); return ""; } ids.add(id); return id; };
+    const apart = (q, s) => { if (s && names.has(fold(s))) { err(`${q}.label`, "is used twice on this list"); return ""; } if (s) names.add(fold(s)); return s; };
+    const columns = arr(`${p}.columns`, entry.columns, LIST_LIMITS.columns).map((c, i) => {
+      const q = `${p}.columns[${i}]`; if (!obj(c)) { err(q, "must be an object"); return null; } only(q, c, "a column", ["id", "label", "type", "options", "filter", "show"]);
+      const id = once(q, c), label = apart(q, named(`${q}.label`, place, c.label, LIST_LIMITS.label)), type = typeof c.type === "string" ? c.type : ""; if (!LIST_TYPES.includes(type)) { err(`${q}.type`, `use ${LIST_TYPES.join(", ")}`); return null; }
+      let options; if (type === "choice") {
+        const seen = new Set(); options = arr(`${q}.options`, c.options, LIST_LIMITS.options).map((o, k) => {
+          const r = `${q}.options[${k}]`; if (!obj(o)) { err(r, "must be { value, label, color }"); return null; } only(r, o, "an option", ["value", "label", "color"]);
+          const value = typeof o.value === "string" ? o.value : ""; if (!OPTION.test(value)) { err(`${r}.value`, "use 1-40 letters, numbers, - or _"); return null; } if (seen.has(value)) { err(`${r}.value`, "is used twice"); return null; } seen.add(value);
+          const color = o.color == null ? "gray" : o.color; if (!LIST_COLORS.includes(color)) { err(`${r}.color`, `use ${LIST_COLORS.join(", ")}`); return null; } const l = text(`${r}.label`, o.label, LIST_LIMITS.option); return l ? { value, label: l, color } : null;
+        }).filter(Boolean); if (!options.length) { err(`${q}.options`, "add at least one: { value, label, color }"); return null; }
+      } else if (c.options != null) err(`${q}.options`, 'only for the type "choice"');
+      return id && label ? { id, label, type, ...(options ? { options } : {}), filter: flag(`${q}.filter`, c.filter, false), show: flag(`${q}.show`, c.show, true) } : null;
+    }).filter(Boolean);
+    const actions = arr(`${p}.actions`, entry.actions, LIST_LIMITS.actions).map((a, i) => {
+      const q = `${p}.actions[${i}]`; if (!obj(a)) { err(q, "must be an object"); return null; } only(q, a, "an action", ["id", "label", "where", "confirm", "url"]);
+      const id = once(q, a), label = apart(q, named(`${q}.label`, place, a.label, LIST_LIMITS.actionLabel)), raw = a.where == null ? LIST_WHERE : [a.where].flat(), where = LIST_WHERE.filter((w) => raw.includes(w));
+      if (!where.length || raw.some((w) => !LIST_WHERE.includes(w))) err(`${q}.where`, `use ${LIST_WHERE.join(", ")} or both in a list`);
+      const confirm = text(`${q}.confirm`, a.confirm, LIST_LIMITS.confirm), u = a.url ? url(`${q}.url`, a.url, { origins }) : (err(`${q}.url`, "is required: the address on your server that does it, on one of your origins"), "");
+      if (u && ownHost(new URL(u).hostname)) { err(`${q}.url`, "can't be on Vorjo's own addresses"); return null; }
+      return id && label && confirm && u && where.length ? { id, label, where, confirm, url: u } : null;
+    }).filter(Boolean);
+    if (!(entry.columns?.length || entry.actions?.length)) { err(p, "add columns, actions or both"); continue; }
+    if (!can(need)) err(p, `needs the ${need} permission in scopes`);
+    if (columns.length || actions.length) out[place] = { ...(columns.length ? { columns } : {}), ...(actions.length ? { actions } : {}) };
+  }
+  return Object.keys(out).length ? out : undefined;
+};
+/** what an action's server answered, for the panel: cut and cleaned, and only about the items it was sent. null: nothing readable */
+const cleanAnswer = (j, sent) => {
+  if (!j || typeof j !== "object" || Array.isArray(j)) return null; const ids = new Set(sent.map(String)), failed = new Map();
+  for (const f of Array.isArray(j.failed) ? j.failed.slice(0, 2000) : []) { const id = typeof f === "object" && f ? String(f.id ?? "") : ""; if (ids.has(id) && !failed.has(id)) failed.set(id, line(typeof f.why === "string" ? f.why : "", LIST_LIMITS.why)); }
+  if (typeof j.ok !== "boolean") return null; const most = ids.size - failed.size, n = j.done, ok = j.ok; // ok: false: it did nothing, unless it says how many
+  return { ok, message: line(typeof j.message === "string" ? j.message : typeof j.error === "string" ? j.error : "", LIST_LIMITS.message), done: Number.isInteger(n) && n >= 0 ? Math.min(n, most) : ok ? most : 0, failed: [...failed].map(([id, why]) => ({ id, why })) };
+};
+
+return { LIST_PLACES, cleanValue, validateLists, cleanAnswer };
+})();
 const SRI = /^(sha256|sha384|sha512)-[A-Za-z0-9+/]{43,86}={0,2}$/; // a script's integrity hash (Subresource Integrity)
 
 const HANDLE = /^[a-z][a-z0-9-]{2,39}$/;
@@ -480,6 +587,9 @@ const validate = (input, { id } = {}) => {
     return u && title ? { id: bid, title, url: u, place } : null;
   }).filter(Boolean);
   if (!out.editorBoxes.length) delete out.editorBoxes;
+  // columns, filters and actions in the Admin Panel's lists: values the Gear sends and buttons that call it, never its code
+  out.lists = Lists.validateLists(m.lists, { err, url, origins: out.origins, can: (need) => hasScope(out.scopes, need), ownHost: (h) => Apps.ownHost(h) });
+  if (!out.lists) delete out.lists;
   // the App URL (Create Gear): where the owner opens the Gear, and where an install hands over to start OAuth
   if (m.appUrl != null && m.appUrl !== "") { const u = url("appUrl", m.appUrl); if (u) out.appUrl = u; }
   if (out.scopes.length && !out.install.webhook && !priv && !out.oauth) err("install.webhook", "is required when the Gear asks for permissions (its access token is sent there), unless it uses oauth");
@@ -533,7 +643,7 @@ const validate = (input, { id } = {}) => {
     out.ask = { actions: arr("ask.actions", a.actions, 5).map((x, i) => entry("actions", x, i)).filter(Boolean), tools: arr("ask.tools", a.tools, 5).map((x, i) => entry("tools", x, i)).filter(Boolean) };
     if (!out.ask.actions.length && !out.ask.tools.length) delete out.ask;
   }
-  for (const k of Object.keys(m)) if (!["id", "type", "name", "tagline", "description", "icon", "thumbnail", "category", "developer", "pricing", "scopes", "origins", "settings", "scripts", "widgets", "webhooks", "install", "oauth", "adminPages", "editorBoxes", "scopeReasons", "payment", "ask", "appUrl"].includes(k)) err(k, "isn't a manifest field");
+  for (const k of Object.keys(m)) if (!["id", "type", "name", "tagline", "description", "icon", "thumbnail", "category", "developer", "pricing", "scopes", "origins", "settings", "scripts", "widgets", "webhooks", "install", "oauth", "adminPages", "editorBoxes", "lists", "scopeReasons", "payment", "ask", "appUrl"].includes(k)) err(k, "isn't a manifest field");
   return { manifest: out, errors, missing };
 };
 
@@ -564,4 +674,4 @@ const validatePayment = (p, { err, url, fields = [] }) => {
 
 /** the settings form's fields as one list, whether they're written as a list or in tabs */
 const fieldsOf = (mf) => Form.flatten(mf?.settings);
-export { validate, checkUrl, blockedIp, sanitizeHtml, plain, markdown, hasScope, scopeName, restAllowed, scopeFor, validatePayment, fieldsOf };
+export { validate, checkUrl, blockedIp, sanitizeHtml, plain, markdown, hasScope, scopeName, restAllowed, scopeFor, validatePayment, fieldsOf, Lists };

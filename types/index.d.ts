@@ -11,6 +11,9 @@ import type {
     ScriptPages,
     MenuPlace,
     EditorPlace,
+    ListPlace,
+    ListColumnType,
+    ListColor,
     BoxField,
     DisputeStatus,
     DisputeReason,
@@ -26,6 +29,9 @@ export type {
     ScriptPages,
     MenuPlace,
     EditorPlace,
+    ListPlace,
+    ListColumnType,
+    ListColor,
     BoxField,
     DisputeStatus,
     DisputeReason,
@@ -293,9 +299,54 @@ export interface EventData {
     };
     /** A button on your settings form. Answer it with gear.settingsAction(). */
     "settings.action": { installId: string; action: string; requestedBy: string };
+    /** An action on a list of the Admin Panel. Answer it with gear.onListAction(). */
+    "list.action": ListActionData;
     ping: { review?: boolean };
 }
 export type EventName = keyof EventData;
+/** The items the owner picked for one of your actions, up to 500 per step. */
+export interface ListActionData {
+    installId: string;
+    place: ListPlace;
+    action: string;
+    ids: string[];
+    /** The same for every step of one press of the button */
+    run: string;
+    step: number;
+    last: boolean;
+    requestedBy: string;
+}
+/** What the owner sees after your action, as plain text. */
+export interface ListActionResult {
+    ok?: boolean;
+    message?: string;
+    /** How many you did. Left out: all but the failed ones. */
+    done?: number;
+    failed?: { id: string | number; why: string }[];
+}
+/** A value in one of your columns. null removes it. */
+export type ListValue = string | number | boolean | null | { url: string; text?: string };
+export interface ListColumn {
+    id: string;
+    label: string;
+    type: ListColumnType;
+    /** Only for the type "choice", up to 12 */
+    options?: { value: string; label: string; color?: ListColor }[];
+    /** Offer a filter for it. Default false. */
+    filter?: boolean;
+    /** Shown from the start. Default true; the owner can change it. */
+    show?: boolean;
+}
+export interface ListAction {
+    id: string;
+    label: string;
+    /** In the bar for selected items, in a row's menu, or both (the default) */
+    where?: "selected" | "row" | ("selected" | "row")[];
+    /** What the owner reads before anything is sent */
+    confirm: string;
+    /** Your server's address for it, on one of your origins */
+    url: string;
+}
 /** One delivery: the JSON body that Vorjo signs and sends to your server. */
 export interface WebhookEvent<E extends EventName = EventName> {
     id: string;
@@ -599,6 +650,22 @@ export declare class VorjoClient {
             create(b: object, o?: Write): Promise<Booking>;
             cancel(id: string, opts?: { notify?: boolean }, o?: Write): Promise<Booking>;
         };
+        /** Your own columns in the Admin Panel's lists ("lists" in the manifest) */
+        lists: {
+            get(
+                place: ListPlace,
+                q?: { ids?: (string | number)[]; limit?: number; cursor?: string },
+            ): Promise<Page<{ id: string; values: Record<string, ListValue>; updatedAt?: string }>>;
+            /** Any number of items: sent 500 at a time. A column you leave out keeps its value; null removes it. */
+            set(
+                place: ListPlace,
+                items: { id: string | number; values: Record<string, ListValue> }[],
+            ): Promise<{ saved: number; failed: { id: string; column?: string; why: string }[] }>;
+            delete(
+                place: ListPlace,
+                ids: (string | number)[] | "all",
+            ): Promise<{ deleted: number }>;
+        };
         contacts: RestList<{
             id: string;
             name: string;
@@ -702,6 +769,14 @@ export declare class Gear {
         handler: (
             ctx: Omit<HandlerContext, "deliveryId" | "gear"> & { requestedBy: string },
         ) => { message?: string } | void | Promise<{ message?: string } | void>,
+    ): this;
+    /** Does an action you added to a list ("lists" in the manifest). */
+    onListAction(
+        id: string,
+        handler: (
+            call: Omit<HandlerContext, "deliveryId" | "gear"> &
+                Omit<ListActionData, "installId" | "action">,
+        ) => ListActionResult | void | Promise<ListActionResult | void>,
     ): this;
     /** Payment Gears: opens ?session=... from your payment page, or throws a PaymentError. */
     paymentSession(token: string | null | undefined): PaymentSession;
@@ -1011,6 +1086,11 @@ export interface Manifest {
      * permission. The owner can hide them.
      */
     editorBoxes?: { id: string; title: string; url: string; place: EditorPlace }[];
+    /**
+     * Columns, filters and actions in the Admin Panel's lists: up to 3 columns and 3 actions per list. Each list needs its
+     * read permission.
+     */
+    lists?: Partial<Record<ListPlace, { columns?: ListColumn[]; actions?: ListAction[] }>>;
     /** Ask Vorjo actions and questions. See the Ask Vorjo guide in the docs. */
     ask?: unknown;
     /**

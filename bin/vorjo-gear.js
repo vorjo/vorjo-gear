@@ -381,6 +381,7 @@ export const dev = async (args) => {
         scopes: r.manifest.scopes,
         port: Number(args.apiPort) || 0,
         settings: {},
+        lists: r.manifest.lists,
         onCall: (c) => say(dim(`  ↳ your Gear called ${c.method} ${c.path} → ${c.status}`)),
         onStockLow: async (d) => {
             if (sim && (r.manifest.webhooks || []).some((w) => w.event === "inventory.low"))
@@ -585,6 +586,20 @@ export const dev = async (args) => {
                   },
               }
             : {}),
+        ...(sim.manifest.lists
+            ? {
+                  list: async () => {
+                      const ids = Object.values(sim.manifest.lists).flatMap((l) =>
+                          (l.actions || []).map((a) => a.id),
+                      );
+                      for (const a of new Set(ids)) {
+                          const x = await sim.listAction(a);
+                          report([x]);
+                          if (x.ok) say(dim(`  the owner sees: ${ownerSees(x.text)}`));
+                      }
+                  },
+              }
+            : {}),
         ...(sim.payments ? { payment: paymentTest } : {}),
     };
     for (const e of sim.events()) actions[e] = async () => report(await sim.send(e));
@@ -647,7 +662,7 @@ export const dev = async (args) => {
                 .map((e, i) => ` · ${i + 1} ${e}`)
                 .join(
                     "",
-                )}\n${bold("Open")}: w widget · s setup page · a admin page · x editor box (prints a link for your browser)${sim.payments ? " · m payment test" : ""}${sim.actions().length ? " · b settings buttons" : ""} · q quit`,
+                )}\n${bold("Open")}: w widget · s setup page · a admin page · x editor box (prints a link for your browser)${sim.payments ? " · m payment test" : ""}${sim.actions().length ? " · b settings buttons" : ""}${sim.manifest.lists ? " · l list actions" : ""} · q quit`,
         );
     menu();
     const rl = readline.createInterface({
@@ -670,6 +685,7 @@ export const dev = async (args) => {
             say(sim.setupUrl() || "This Gear has no setup page (install.configUrl).");
         else if (k === "m" && actions.payment) await actions.payment();
         else if (k === "b" && actions.action) await actions.action();
+        else if (k === "l" && actions.list) await actions.list();
         else if (k === "a") say(sim.adminPageUrl() || "This Gear has no admin pages.");
         else if (k === "x") say(sim.editorBoxUrl() || "This Gear has no box beside an editor.");
         else menu();
@@ -686,7 +702,7 @@ const HELP = `vorjo-gear ${PKG.version}: create, check and test Gears for Vorjo 
       --starter minimal|widget|stock-sync|admin-page|payment (default minimal)  --yes (no questions)  --install (run npm install)
   vorjo-gear check [file]      check vorjo.gear.json with Vorjo's own rules  (--submit: also what a review needs, --json)
   vorjo-gear dev               run your Gear against a local test store and send it signed test events
-      --port 3000  --cmd "node server.js"  --no-start  --send all|ping,install,order.paid,widget,admin,box,uninstall  --exit
+      --port 3000  --cmd "node server.js"  --no-start  --send all|ping,install,order.paid,widget,admin,box,list,uninstall  --exit
       --send payment (Payment Gears: the whole payment test)  --pay-cmd "node pay.js" (finishes each payment)  --pay-wait 300
 
 Docs: https://vorjo.com/developers/build-your-first-gear`;

@@ -37,6 +37,8 @@ export declare function createMockVorjo(opts?: {
     gearId?: string;
     scopes?: (Scope | string)[];
     settings?: Record<string, unknown>;
+    /** Your manifest's "lists" part, so column values are checked */
+    lists?: Manifest["lists"];
     port?: number;
     host?: string;
     onCall?: (c: { method: string; path: string; status: number }) => void;
@@ -61,6 +63,11 @@ export interface Simulator {
     /** Press an Action button on the settings form (all of them without a key). */
     action(key?: string): Promise<Delivery[]>;
     actions(): string[];
+    /** Press one of your actions on a list. Null when the manifest has none. */
+    listAction(
+        actionId?: string,
+        opts?: { ids?: (string | number)[]; requestedBy?: string },
+    ): Promise<Delivery | null>;
     /** Vorjo's side of the payments. Null when the manifest has no payment part. */
     payments: PaymentSimulator | null;
     widgetUrl(slot?: string, opts?: { product?: string }): string | null;
